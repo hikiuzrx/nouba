@@ -1,13 +1,15 @@
-import { ChevronLeft, ChevronRight, Flame, Palette, Timer, Trophy } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Flame, ListTodo, Palette, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AvatarEditor } from '../avatar/AvatarEditor'
-import { activityDate, involves, useChoreActions, WORK_KINDS } from '../chores/activity'
-import { addDays, monthGrid, prettyDate, today } from '../chores/dates'
+import { involves, useChoreActions } from '../chores/activity'
+import { addDays, prettyDate, today } from '../chores/dates'
 import { occurrencesBetween } from '../chores/logic'
 import { useChores } from '../chores/store'
 import { areaName, Avatar, AvatarStack, CheckRow } from '../chores/ui'
 import { ActivityFeed } from './ActivityFeed'
 import { ActivityGrid } from './ActivityGrid'
+import { BigCalendar } from './BigCalendar'
+import { AnimatedNumber, KpiCard, Ring } from './Kpi'
 
 /** Personal dashboard for the member this device is "viewing as". */
 export function MyDashboard() {
@@ -18,53 +20,69 @@ export function MyDashboard() {
   const [scope, setScope] = useState<'mine' | 'house'>('mine')
   const t = today()
 
-  const stats = useMemo(() => {
+  // live KPIs — derived from completions, so ticking / unticking updates them instantly
+  const k = useMemo(() => {
     if (!me) return null
-    const work = state.activities.filter((a) => WORK_KINDS.includes(a.kind) && involves(a, me.id))
-    const days = new Set(work.map(activityDate))
+    const doneDays = new Set<string>()
+    for (const [key, who] of Object.entries(state.completions)) if (who === me.id) doneDays.add(key.slice(key.lastIndexOf('@') + 1))
+    for (const d of state.cleanDays) if (d.tasks.some((x) => x.memberId === me.id && x.done)) doneDays.add(d.date)
     let streak = 0
-    for (let d = days.has(t) ? t : addDays(t, -1); days.has(d); d = addDays(d, -1)) streak++
-    const weekAgo = addDays(t, -6)
-    const thisWeek = work.filter((a) => activityDate(a) >= weekAgo).length
+    for (let d = doneDays.has(t) ? t : addDays(t, -1); doneDays.has(d); d = addDays(d, -1)) streak++
+
+    const todays = occurrencesBetween(state, t, t).filter((o) => o.assignees.includes(me.id))
+    const doneToday = todays.filter((o) => o.doneBy).length
+    const week = occurrencesBetween(state, addDays(t, -6), t)
+    const doneWeek = week.filter((o) => o.doneBy === me.id).length
     const upcoming = occurrencesBetween(state, t, addDays(t, 6)).filter((o) => o.assignees.includes(me.id))
-    const minutes = upcoming.reduce((s, o) => s + o.chore.minutes, 0)
-    const todayLeft = upcoming.filter((o) => o.date === t && !o.doneBy).length
-    return { streak, thisWeek, minutes, todayLeft, total: work.length, upcoming }
+    const minutesLeft = upcoming.filter((o) => !o.doneBy).reduce((s, o) => s + o.chore.minutes, 0)
+    return { streak, doneToday, todoToday: todays.length - doneToday, totalToday: todays.length, doneWeek, upcoming, minutesLeft }
   }, [state, me, t])
 
-  if (!me || !stats) return <div className="page page-scroll"><p className="empty">Invite someone on the Family page to get started.</p></div>
+  if (!me || !k) return <div className="page page-scroll"><p className="empty">Invite someone on the Family page to get started.</p></div>
 
   const feed = scope === 'mine' ? state.activities.filter((a) => involves(a, me.id)) : state.activities
+  const pct = k.totalToday ? k.doneToday / k.totalToday : 0
 
   return (
     <div className="page page-scroll dash">
       <section className="dash-hero">
         <div className="dash-avatar">
-          <Avatar member={me} size={128} animated />
-          <button className="btn btn-sm" onClick={() => setEditing(true)}><Palette size={14} /> Edit avatar</button>
+          <div className="dash-avatar-glow" />
+          <Avatar member={me} size={136} animated />
+          <button className="btn btn-sm btn-glass" onClick={() => setEditing(true)}><Palette size={14} /> Edit avatar</button>
         </div>
         <div className="dash-hello">
           <span className="muted">{greeting()}</span>
           <h1>{me.name}</h1>
-          <p className="muted">{stats.todayLeft ? `${stats.todayLeft} chore${stats.todayLeft > 1 ? 's' : ''} left today` : 'All done for today 🎉'}</p>
+          <p className="muted">
+            {k.totalToday === 0 ? 'Nothing on your list today.' : k.todoToday ? `${k.todoToday} of ${k.totalToday} chores left today · ~${k.minutesLeft} min this week` : 'All done for today 🎉'}
+          </p>
         </div>
-        <div className="dash-stats">
-          <Stat icon={<Flame size={16} />} label="Day streak" value={stats.streak} />
-          <Stat icon={<Trophy size={16} />} label="Done this week" value={stats.thisWeek} />
-          <Stat icon={<Timer size={16} />} label="Planned · next 7 days" value={`${stats.minutes} min`} />
+        <div className="dash-today">
+          <Ring value={pct} size={118} stroke={10}>
+            <strong><AnimatedNumber value={Math.round(pct * 100)} suffix="%" /></strong>
+            <span className="muted small">today</span>
+          </Ring>
         </div>
       </section>
 
+      <section className="kpi2-row">
+        <KpiCard icon={<CheckCircle2 size={16} />} label="Finished today" value={k.doneToday} hint={`of ${k.totalToday} assigned`} tone="on" />
+        <KpiCard icon={<ListTodo size={16} />} label="Still to do" value={k.todoToday} hint={k.todoToday ? 'keep going' : 'nothing left'} tone="warn" />
+        <KpiCard icon={<Flame size={16} />} label="Day streak" value={k.streak} suffix={k.streak === 1 ? ' day' : ' days'} hint="days in a row with a chore done" tone="hot" />
+        <KpiCard icon={<Trophy size={16} />} label="Finished this week" value={k.doneWeek} hint="last 7 days" tone="accent" />
+      </section>
+
       <section className="card">
-        <header className="card-head"><h2>Activity</h2></header>
+        <BigCalendar memberId={me.id} />
+      </section>
+
+      <section className="card">
+        <header className="card-head"><h2>Activity</h2><CalendarClock size={16} className="muted" /></header>
         <ActivityGrid activities={state.activities} memberId={me.id} weeks={52} />
       </section>
 
       <div className="dash-cols">
-        <section className="card">
-          <PersonalCalendar memberId={me.id} />
-        </section>
-
         <section className="card">
           <header className="card-head">
             <h2>Recent activity</h2>
@@ -73,28 +91,28 @@ export function MyDashboard() {
               <button className={`seg-btn${scope === 'house' ? ' is-on' : ''}`} onClick={() => setScope('house')}>Whole house</button>
             </div>
           </header>
-          <ActivityFeed activities={feed} meId={me.id} limit={10} />
+          <ActivityFeed activities={feed} meId={me.id} limit={8} />
+        </section>
+
+        <section className="card">
+          <header className="card-head"><h2>Up next for you</h2></header>
+          {k.upcoming.length === 0 && <p className="empty">Nothing assigned in the next 7 days.</p>}
+          <ul className="chore-list">
+            {k.upcoming.slice(0, 7).map((o) => (
+              <li key={o.chore.id + o.date} className={`chore${o.doneBy ? ' is-done' : ''}`}>
+                <CheckRow checked={!!o.doneBy} onChange={() => act.toggleChore(o)}>
+                  <span className="chore-title">{o.chore.title}</span>
+                </CheckRow>
+                <span className="muted small">{o.date === t ? 'Today' : prettyDate(o.date)}</span>
+                <div className="chore-meta">
+                  <span className="tag">{areaName(o.chore.areaId)}</span>
+                  <AvatarStack members={o.assignees.map(member)} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
-
-      <section className="card">
-        <header className="card-head"><h2>Up next for you</h2></header>
-        {stats.upcoming.length === 0 && <p className="empty">Nothing assigned in the next 7 days.</p>}
-        <ul className="chore-list chore-grid">
-          {stats.upcoming.slice(0, 9).map((o) => (
-            <li key={o.chore.id + o.date} className={`chore${o.doneBy ? ' is-done' : ''}`}>
-              <CheckRow checked={!!o.doneBy} onChange={() => act.toggleChore(o)}>
-                <span className="chore-title">{o.chore.title}</span>
-              </CheckRow>
-              <span className="muted small">{o.date === t ? 'Today' : prettyDate(o.date)}</span>
-              <div className="chore-meta">
-                <span className="tag">{areaName(o.chore.areaId)}</span>
-                <AvatarStack members={o.assignees.map(member)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {editing && <AvatarEditor member={me} onClose={() => setEditing(false)} />}
     </div>
@@ -104,85 +122,4 @@ export function MyDashboard() {
 function greeting() {
   const h = new Date().getHours()
   return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
-
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
-  return (
-    <div className="dash-stat">
-      <span className="dash-stat-icon">{icon}</span>
-      <span className="dash-stat-value">{value}</span>
-      <span className="muted small">{label}</span>
-    </div>
-  )
-}
-
-/** Month calendar of this member's chores: progress ring per day, clean days with avatars. */
-function PersonalCalendar({ memberId }: { memberId: string }) {
-  const { state, member } = useChores()
-  const t = today()
-  const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
-  const [selected, setSelected] = useState(t)
-  const grid = useMemo(() => monthGrid(cursor.y, cursor.m), [cursor])
-  const mine = useMemo(() => occurrencesBetween(state, grid[0], grid[41]).filter((o) => o.assignees.includes(memberId)), [state, grid, memberId])
-  const byDate = useMemo(() => {
-    const m = new Map<string, typeof mine>()
-    for (const o of mine) m.set(o.date, [...(m.get(o.date) ?? []), o])
-    return m
-  }, [mine])
-  const clean = new Map(state.cleanDays.filter((d) => d.memberIds.includes(memberId)).map((d) => [d.date, d]))
-  const shift = (n: number) => setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
-  const dayList = byDate.get(selected) ?? []
-
-  return (
-    <div className="pcal">
-      <header className="card-head">
-        <h2>{new Date(cursor.y, cursor.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-        <div className="pcal-nav">
-          <button className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={16} /></button>
-          <button className="icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={16} /></button>
-        </div>
-      </header>
-      <div className="pcal-grid">
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="pcal-dow">{d}</span>)}
-        {grid.map((d) => {
-          const list = byDate.get(d) ?? []
-          const done = list.filter((o) => o.doneBy).length
-          const pct = list.length ? done / list.length : 0
-          const inMonth = Number(d.slice(5, 7)) - 1 === cursor.m
-          const cd = clean.get(d)
-          return (
-            <button
-              key={d}
-              className={`pcal-day${inMonth ? '' : ' is-out'}${d === t ? ' is-today' : ''}${d === selected ? ' is-selected' : ''}${cd ? ' has-clean' : ''}`}
-              onClick={() => setSelected(d)}
-              style={{ ['--pct' as string]: `${pct * 360}deg` }}
-              title={`${list.length} chores${cd ? ` · ${cd.title}` : ''}`}
-            >
-              <span className={`pcal-ring${list.length ? '' : ' is-empty'}`}><span>{Number(d.slice(8))}</span></span>
-              {list.length > 0 && <span className="pcal-count">{list.length}</span>}
-            </button>
-          )
-        })}
-      </div>
-      <div className="pcal-detail">
-        <strong>{prettyDate(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</strong>
-        {clean.get(selected) && (
-          <div className="pcal-clean">
-            🧹 {clean.get(selected)!.title} · {clean.get(selected)!.time}
-            <AvatarStack members={clean.get(selected)!.memberIds.map(member)} />
-          </div>
-        )}
-        {dayList.length === 0 ? <span className="muted small">Nothing for you this day.</span> : (
-          <ul className="pcal-list">
-            {dayList.map((o) => (
-              <li key={o.chore.id} className={o.doneBy ? 'is-done' : ''}>
-                <span>{o.chore.title}</span>
-                <span className="muted small">{areaName(o.chore.areaId)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  )
 }
