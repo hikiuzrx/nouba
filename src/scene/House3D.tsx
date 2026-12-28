@@ -5,6 +5,7 @@ import type { Vector3 } from 'three'
 import { FLOORS, roomCentre, type Device, type Room } from '../data/house'
 import { useHome } from '../state/home'
 import { HouseModel } from './HouseModel'
+import { SCENE, useTheme } from '../theme'
 import { Box } from './primitives'
 
 const DEVICE_COLORS: Record<Device['kind'], string> = {
@@ -150,6 +151,7 @@ function CameraRig({ view }: { view: string }) {
 
 export function House3D() {
   const { rooms, floorView, dispatch } = useHome()
+  const scene = SCENE[useTheme().theme]
   const exterior = floorView === 'all'
   const level = exterior ? 1 : floorView
   const showFirst = exterior || level >= 1
@@ -163,8 +165,8 @@ export function House3D() {
       camera={{ position: VIEWS.all.pos, fov: 38, near: 0.1, far: 300 }}
       onPointerMissed={() => dispatch({ type: 'select', roomId: null })}
     >
-      <color attach="background" args={['#0f1218']} />
-      <fog attach="fog" args={['#0f1218', 60, 140]} />
+      <color attach="background" args={[scene.bg]} />
+      <fog attach="fog" args={[scene.fog, 60, 140]} />
       <hemisphereLight args={['#dfe9ff', '#3a3630', exterior ? 1.1 : 0.9]} />
       <directionalLight
         position={[18, 30, 22]}
@@ -193,7 +195,7 @@ export function House3D() {
       {/* street / ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.21, 0]} receiveShadow>
         <planeGeometry args={[200, 200]} />
-        <meshStandardMaterial color="#20242c" roughness={1} />
+        <meshStandardMaterial color={scene.ground} roughness={1} />
       </mesh>
       <OrbitControls
         makeDefault
