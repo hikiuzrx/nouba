@@ -5,7 +5,7 @@ import { acceptInvite, applyAction, loadState } from './store.js'
 
 /**
  * HQHM API — chores, family, groups and clean days stored in Neon Postgres via Drizzle.
- * Single household for now (HOUSEHOLD_ID, default "home"); accounts/auth come next.
+ * Runs as a Vercel function in production and inside the Vite dev server locally.
  */
 const HOUSEHOLD = process.env.HOUSEHOLD_ID ?? 'home'
 

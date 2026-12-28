@@ -21,8 +21,7 @@ A family chore-management platform built around a 3D model of the house: invite 
 npm install
 cp .env.example .env        # then set DATABASE_URL (Neon Postgres connection string)
 npm run db:migrate          # create the tables (Drizzle migrations in drizzle/)
-npm run dev:api             # API on http://localhost:8787/api
-npm run dev                 # app on http://localhost:5173 (proxies /api to the API)
+npm run dev                 # app + API on http://localhost:5173 (no separate server)
 ```
 
 > On this machine the Homebrew `node` binary is broken (missing `libllhttp`). Use the nvm one:
@@ -30,7 +29,7 @@ npm run dev                 # app on http://localhost:5173 (proxies /api to the 
 
 ### Deploy (Vercel)
 
-The Vite app is served statically and `api/[[...route]].ts` runs the same Hono API as a serverless function. Set `DATABASE_URL` in the Vercel project's environment variables, then `vercel --prod`.
+No separate server: the Vite app is served statically and `api/[[...route]].ts` runs the Hono API as a Vercel serverless function in the same project. Set `DATABASE_URL` in the Vercel project's environment variables, then `vercel --prod`.
 
 ## Chores
 
@@ -47,7 +46,7 @@ Data lives in Neon Postgres (`server/db/schema.ts`). The browser applies each ch
 ## Structure
 
 ```
-server/                  # Hono API + Drizzle schema (Neon Postgres); api/ is the Vercel entry
+server/                  # Hono API + Drizzle schema (Neon Postgres); runs inside Vite in dev, as api/ on Vercel
 drizzle/                 # generated SQL migrations
 src/
   data/house.ts          # rooms (floor areas in metres), floor materials, devices; route notes from the video
