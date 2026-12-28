@@ -465,3 +465,40 @@ export function RollUpShutter({ w = 2.6, h = 2.4 }) {
     </group>
   )
 }
+
+// ── ground-floor entry pieces (seen right inside the flat door) ─────────
+/** White chest freezer with a lid seam. */
+export function ChestFreezer({ w = 0.55, h = 0.85, d = 0.55 }) {
+  return (
+    <group>
+      <Box s={[w, h, d]} c={[0, h / 2, 0]} m="whiteGloss" />
+      <Box s={[w + 0.01, 0.01, d + 0.01]} c={[0, h - 0.08, 0]} m="steel" shadow={false} />
+      <Box s={[0.18, 0.03, 0.02]} c={[0, h - 0.12, d / 2 + 0.01]} m="darkSteel" shadow={false} />
+    </group>
+  )
+}
+
+/** Small open oak cart / shoe & storage shelf with baskets. */
+export function StorageCart({ w = 0.45, h = 0.85, d = 0.4 }) {
+  return (
+    <group>
+      {[-1, 1].map((sx) => <Box key={sx} s={[0.03, h, d]} c={[(sx * (w - 0.03)) / 2, h / 2, 0]} m="oak" />)}
+      {[0.05, 0.32, 0.58, h - 0.02].map((y) => <Box key={y} s={[w, 0.025, d]} c={[0, y, 0]} m="oak" />)}
+      {[0.12, 0.39, 0.65].map((y, i) => (
+        <Box key={'b' + y} s={[w - 0.08, 0.14, d - 0.08]} c={[0, y + 0.05, 0]} m={colorMat(['#8a3b2e', '#c99a3e', '#6b4b2c'][i])} shadow={false} />
+      ))}
+    </group>
+  )
+}
+
+/** Little wall shelf with the Wi-Fi router/modem on it. */
+export function ModemShelf() {
+  return (
+    <group>
+      <Box s={[0.5, 0.025, 0.2]} c={[0, 0, 0]} m="oak" />
+      <Box s={[0.22, 0.04, 0.15]} c={[-0.08, 0.035, 0]} m="screen" />
+      <Box s={[0.01, 0.14, 0.01]} c={[-0.17, 0.12, -0.04]} m="screen" shadow={false} />
+      <Box s={[0.01, 0.14, 0.01]} c={[0.01, 0.12, -0.04]} m="screen" shadow={false} />
+    </group>
+  )
+}

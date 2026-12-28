@@ -4,10 +4,12 @@
  * Route filmed: elbow of the L-shaped yard looking down the narrow arm to the street gate →
  * courtyard (diamond terrazzo, stone-clad walls,
  * garage roll-up shutter under a covered corner with a pillar) → black metal entrance
- * door with glass canopy → granite U-staircase → walnut door to the GROUND-FLOOR flat
- * (open plan: open oak kitchen + mosaic counter, living with grey sofa / TV wall /
- * sliding wardrobe, dining, pillar; bedroom with 3D wave wall, 3-door wardrobe, double
- * bed, display cabinet) → back up the stairs → walnut door to the FIRST-FLOOR flat
+ * door with glass canopy → granite U-staircase → walnut door to the GROUND-FLOOR flat:
+ * one open space (fridge + white cabinet by the door; a short wall block holding the
+ * WC + bathroom with the storage cart, chest freezer and Wi-Fi modem shelf against it;
+ * a rectangular post with the L-shaped mosaic kitchen bar to its left and the living
+ * area to its right; a decorative slotted partition behind the sofas forming a small
+ * hallway to the bedroom with the wave wall, 3-door wardrobe and double bed) → back up the stairs → walnut door to the FIRST-FLOOR flat
  * (WC in dark slate, salon with built-in bookshelves + TV niche + dining table, dark
  * wood kitchen with wall boiler, corridor with windows, bathroom with glass shower,
  * bedroom with sliding door to a yellow balcony, bedroom with charcoal accent wall).
@@ -80,7 +82,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'garage', name: 'Garage', floor: 0, areas: [[0, 7, 4, 4]], floorMat: 'roof',
+    id: 'garage', name: 'Garage', floor: 0, areas: [[0, 7, 3.6, 4]], floorMat: 'roof',
     color: '#8d9096', temperature: 15, humidity: 58,
     devices: [
       light('garage-light', 'Strip light', 100),
@@ -97,27 +99,44 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'kitchen-g', name: 'Open kitchen & entry', floor: 0, areas: [[4, 7, 5, 4]], floorMat: 'greyTiles',
+    id: 'entry-g', name: 'Entry', floor: 0, areas: [[6.6, 7, 2.4, 4]], floorMat: 'greyTiles',
+    color: '#c8c8c8', temperature: 19, humidity: 50,
+    devices: [
+      light('entry-g-light'),
+      { id: 'flat-g-lock', name: 'Flat door', kind: 'lock', on: true, watts: 2 },
+      { id: 'freezer-temp', name: 'Chest freezer monitor', kind: 'sensor', on: true, watts: 90 },
+      { id: 'wifi-router', name: 'Wi-Fi modem', kind: 'sensor', on: true, watts: 10 },
+    ],
+  },
+  {
+    id: 'kitchen-g', name: 'Kitchen', floor: 0, areas: [[3.6, 8.2, 3.0, 2.8]], floorMat: 'greyTiles',
     color: '#d6cfc4', temperature: 20, humidity: 52,
     devices: [
       light('kitchen-g-light'),
-      { id: 'flat-g-lock', name: 'Flat door', kind: 'lock', on: true, watts: 2 },
-      { id: 'kitchen-g-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1100 },
+      { id: 'kitchen-g-gas', name: 'Gas / smoke sensor', kind: 'sensor', on: true, watts: 1 },
     ],
   },
   {
-    id: 'living', name: 'Living room', floor: 0, areas: [[0, 3.6, 4.5, 3.4], [4.5, 4.5, 1.5, 2.5]], floorMat: 'greyTiles',
+    id: 'living', name: 'Living room', floor: 0, areas: [[1.3, 3.8, 5.3, 3.2], [3.6, 7, 3.0, 1.2]], floorMat: 'greyTiles',
     color: '#d9d4cc', temperature: 21, humidity: 45,
     devices: [
       light('living-light'),
+      light('partition-leds', 'Partition niche LEDs', 50),
       { id: 'living-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1200 },
       { id: 'living-tv', name: 'TV', kind: 'tv', on: false, watts: 110 },
-      { id: 'living-rad', name: 'Radiator', kind: 'radiator', on: true, level: 21, watts: 800 },
-      { id: 'living-shutter', name: 'Window shutter', kind: 'shutter', on: true, level: 70, watts: 0 },
     ],
   },
   {
-    id: 'dining', name: 'Dining area', floor: 0, areas: [[4.5, 0, 7.5, 4.5], [6, 4.5, 3.5, 2.5]], floorMat: 'greyTiles',
+    id: 'hall-g', name: 'Hallway to bedroom', floor: 0, areas: [[0, 3.8, 1.3, 3.2]], floorMat: 'greyTiles',
+    color: '#c8c8c8', temperature: 19, humidity: 49,
+    devices: [
+      light('hall-g-light'),
+      { id: 'hall-g-rad', name: 'Radiator', kind: 'radiator', on: true, level: 21, watts: 800 },
+      { id: 'hall-g-shutter', name: 'Window shutters', kind: 'shutter', on: true, level: 70, watts: 0 },
+    ],
+  },
+  {
+    id: 'dining', name: 'Dining area', floor: 0, areas: [[4.2, 0, 5.4, 3.8], [6.6, 3.8, 3.0, 3.2], [9.6, 0, 2.4, 2.4]], floorMat: 'greyTiles',
     color: '#cfd6d8', temperature: 20, humidity: 47,
     devices: [
       light('dining-light'),
@@ -126,12 +145,17 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'bath-g', name: 'Bathroom', floor: 0, areas: [[9.5, 4.5, 2.5, 2.5]], floorMat: 'bathTiles',
+    id: 'bath-g', name: 'Bathroom', floor: 0, areas: [[9.6, 2.4, 2.4, 2.4]], floorMat: 'bathTiles',
     color: '#8c9096', temperature: 21, humidity: 66,
     devices: [light('bath-g-light', 'Light', 100)],
   },
   {
-    id: 'bedroom-g', name: 'Bedroom (wave wall)', floor: 0, areas: [[0, 0, 4.5, 3.6]], floorMat: 'greyTiles',
+    id: 'wc-g', name: 'WC', floor: 0, areas: [[9.6, 4.8, 2.4, 2.2]], floorMat: 'bathTiles',
+    color: '#7d8188', temperature: 20, humidity: 60,
+    devices: [light('wc-g-light', 'Light', 100)],
+  },
+  {
+    id: 'bedroom-g', name: 'Bedroom (wave wall)', floor: 0, areas: [[0, 0, 4.2, 3.8]], floorMat: 'greyTiles',
     color: '#e2dcd2', temperature: 20, humidity: 46,
     devices: [
       light('bedroom-g-light'),

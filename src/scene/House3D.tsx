@@ -132,7 +132,11 @@ function CameraRig({ view }: { view: string }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null
   useEffect(() => {
-    const v = VIEWS[view]
+    // `?cam=px,py,pz,tx,ty,tz` overrides the preset (handy for sharing a precise angle)
+    const custom = new URLSearchParams(window.location.search).get('cam')?.split(',').map(Number)
+    const v = custom?.length === 6 && custom.every(Number.isFinite)
+      ? { pos: custom.slice(0, 3) as [number, number, number], target: custom.slice(3) as [number, number, number] }
+      : VIEWS[view]
     camera.position.set(...v.pos)
     if (controls) {
       controls.target.set(...v.target)
