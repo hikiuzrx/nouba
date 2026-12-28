@@ -3,9 +3,9 @@ import { MEMBER_COLORS, splitAreas, uid } from './logic.js'
 import { EVERYONE, type Chore, type ChoreState, type Member } from './types.js'
 
 /** Starter data for a new household: the owner plus a few example chores and a clean day. */
-export function seed(): ChoreState {
+export function seed(owner: { id: string; name: string; email: string } = { id: 'm-ramzi', name: 'Ramzi', email: '' }): ChoreState {
   const t = today()
-  const me: Member = { id: 'm-ramzi', name: 'Ramzi', email: '', role: 'other', color: MEMBER_COLORS[0], status: 'active', inviteToken: uid('t') }
+  const me: Member = { ...owner, role: 'other', color: MEMBER_COLORS[0], status: 'active', inviteToken: uid('t') }
   const chores: Chore[] = [
     { id: uid('c'), title: 'Wash the dishes', areaId: 'kitchen-g', assignment: { kind: 'group', groupId: EVERYONE, rotate: true }, repeat: { kind: 'daily' }, start: t, minutes: 20 },
     { id: uid('c'), title: 'Take out the trash', areaId: 'entry-g', assignment: { kind: 'group', groupId: EVERYONE, rotate: true }, repeat: { kind: 'weekly', days: [1, 4] }, start: t, minutes: 5 },

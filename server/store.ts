@@ -1,5 +1,6 @@
 import { and, desc, eq } from 'drizzle-orm'
 import type { Action } from '../src/chores/actions'
+import type { Activity } from '../src/chores/types'
 import { seed } from '../src/chores/seed.js'
 import { EVERYONE, type ChoreState, type Member } from '../src/chores/types.js'
 import { db, schema } from './db/client.js'
@@ -10,19 +11,23 @@ function toMember(r: typeof members.$inferSelect): Member {
   return { id: r.id, name: r.name, email: r.email, role: r.role, color: r.color, status: r.status, inviteToken: r.inviteToken, invitedAt: r.invitedAt ?? undefined, avatar: r.avatar ?? null }
 }
 
-/** Create the household with starter data the first time it is requested. */
-async function ensureHousehold(hh: string) {
-  const existing = await db.select({ id: households.id }).from(households).where(eq(households.id, hh))
-  if (existing.length) return
-  const s = seed()
-  await db.insert(households).values({ id: hh, name: 'Our home' })
+/** The household that existed before accounts; the first account to sign up takes it over. */
+export const LEGACY_HOUSEHOLD = 'home'
+
+/** Create a household with its owner and a few starter chores. */
+export async function createHousehold(hh: string, name: string, owner: { id: string; name: string; email: string }) {
+  const s = seed(owner)
+  await db.insert(households).values({ id: hh, name })
   await db.insert(members).values(s.members.map((m) => ({ ...m, householdId: hh, invitedAt: m.invitedAt ?? null, avatar: m.avatar ?? null })))
   if (s.chores.length) await db.insert(chores).values(s.chores.map((c) => ({ ...c, householdId: hh })))
   if (s.cleanDays.length) await db.insert(cleanDays).values(s.cleanDays.map((d) => ({ ...d, householdId: hh })))
 }
 
+export async function logActivity(hh: string, a: Omit<Activity, 'id' | 'at'>) {
+  await db.insert(activities).values({ ...a, id: `a-${a.kind}-${a.actorId}-${Date.now()}`, householdId: hh, at: new Date().toISOString() })
+}
+
 export async function loadState(hh: string): Promise<Omit<ChoreState, 'meId'>> {
-  await ensureHousehold(hh)
   const [m, g, c, done, d, act] = await Promise.all([
     db.select().from(members).where(eq(members.householdId, hh)).orderBy(members.createdAt),
     db.select().from(groups).where(eq(groups.householdId, hh)),
@@ -41,13 +46,6 @@ export async function loadState(hh: string): Promise<Omit<ChoreState, 'meId'>> {
   }
 }
 
-export async function acceptInvite(hh: string, token: string): Promise<string | null> {
-  const [m] = await db.update(members).set({ status: 'active' }).where(and(eq(members.householdId, hh), eq(members.inviteToken, token))).returning({ id: members.id, name: members.name })
-  if (!m) return null
-  await db.insert(activities).values({ id: `a-join-${m.id}-${Date.now()}`, householdId: hh, kind: 'member_joined', actorId: m.id, participantIds: [m.id], title: m.name, areaId: null, at: new Date().toISOString() })
-  return m.id
-}
-
 /** Apply the same action the browser applied, to the database. */
 export async function applyAction(hh: string, a: Action): Promise<void> {
   switch (a.type) {
@@ -57,11 +55,11 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
     case 'member/invite':
     case 'member/update': {
       const v = { ...a.member, householdId: hh, invitedAt: a.member.invitedAt ?? null, avatar: a.member.avatar ?? null }
-      await db.insert(members).values(v).onConflictDoUpdate({ target: members.id, set: { name: v.name, email: v.email, role: v.role, color: v.color, status: v.status, avatar: v.avatar } })
+      // status is never set from the browser: members become active only by signing up from their invite
+      await db.insert(members).values({ ...v, status: 'invited' }).onConflictDoUpdate({ target: members.id, set: { name: v.name, email: v.email, role: v.role, color: v.color, avatar: v.avatar }, setWhere: eq(members.householdId, hh) })
       return
     }
     case 'member/accept':
-      await acceptInvite(hh, a.token)
       return
     case 'member/remove': {
       const own = await db.select().from(groups).where(eq(groups.householdId, hh))
@@ -73,11 +71,13 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
         await db.delete(chores).where(eq(chores.id, c.id))
       }
       await db.delete(members).where(and(eq(members.householdId, hh), eq(members.id, a.id)))
+      // a removed member also loses their login (sessions cascade)
+      await db.delete(schema.users).where(and(eq(schema.users.householdId, hh), eq(schema.users.memberId, a.id)))
       return
     }
     case 'group/save': {
       const v = { ...a.group, householdId: hh }
-      await db.insert(groups).values(v).onConflictDoUpdate({ target: groups.id, set: { name: v.name, color: v.color, memberIds: v.memberIds } })
+      await db.insert(groups).values(v).onConflictDoUpdate({ target: groups.id, set: { name: v.name, color: v.color, memberIds: v.memberIds }, setWhere: eq(groups.householdId, hh) })
       return
     }
     case 'group/remove': {
@@ -95,6 +95,7 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
       await db.insert(chores).values(v).onConflictDoUpdate({
         target: chores.id,
         set: { title: v.title, areaId: v.areaId, assignment: v.assignment, repeat: v.repeat, start: v.start, minutes: v.minutes, notes: v.notes },
+        setWhere: eq(chores.householdId, hh),
       })
       return
     }
@@ -102,7 +103,7 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
       await db.delete(chores).where(and(eq(chores.householdId, hh), eq(chores.id, a.id)))
       return
     case 'chore/toggle': {
-      const where = and(eq(completions.choreId, a.choreId), eq(completions.date, a.date))
+      const where = and(eq(completions.householdId, hh), eq(completions.choreId, a.choreId), eq(completions.date, a.date))
       const found = await db.select().from(completions).where(where)
       if (found.length) await db.delete(completions).where(where)
       else await db.insert(completions).values({ choreId: a.choreId, date: a.date, memberId: a.memberId, householdId: hh })
@@ -113,6 +114,7 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
       await db.insert(cleanDays).values(v).onConflictDoUpdate({
         target: cleanDays.id,
         set: { title: v.title, date: v.date, time: v.time, memberIds: v.memberIds, areaIds: v.areaIds, tasks: v.tasks },
+        setWhere: eq(cleanDays.householdId, hh),
       })
       return
     }

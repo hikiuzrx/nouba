@@ -87,3 +87,31 @@ export const activities = pgTable(
   },
   (t) => [index('activities_household_at_idx').on(t.householdId, t.at)],
 )
+
+/** A login. Each user belongs to one household and is one of its members. */
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    /** scrypt: `salt:hash`, both hex */
+    passwordHash: text('password_hash').notNull(),
+    householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+    memberId: text('member_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('users_email_idx').on(t.email)],
+)
+
+/** Sessions store only a SHA-256 of the cookie token, never the token itself. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+)
