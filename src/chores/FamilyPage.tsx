@@ -99,16 +99,9 @@ export function FamilyPage() {
       </section>
 
       <section className="family-section">
-        <SelectField
-          label="This device shows chores as"
-          value={state.meId ?? ''}
-          onChange={(id) => dispatch({ type: 'me', id })}
-          options={state.members.map((m) => ({ value: m.id, label: m.name }))}
-        />
         <p className="muted small">
-          Chores, family and clean days are saved in the family database, so everyone sees the same plan.
-          Invites open your e-mail app with a personal join link; sending them automatically needs an
-          e-mail provider (for example Resend) connected to the server.
+          Everyone signs in with their own account and sees the same household plan. Invites open your
+          e-mail app with a personal sign-up link; whoever creates an account from it joins as that member.
         </p>
       </section>
 

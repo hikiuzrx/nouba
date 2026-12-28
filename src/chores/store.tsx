@@ -1,40 +1,43 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { Action } from './actions'
-import { seed } from './seed'
 import { EVERYONE, type ChoreState, type Member } from './types'
 
 /**
- * Chore store. The source of truth is the API server (Neon Postgres via Drizzle, see
- * /server). Every change is applied locally first (instant UI), then sent to the server
- * as the same action. A copy is cached in localStorage so the app still opens offline;
- * "Viewing as" (meId) is per device and never leaves the browser.
+ * Chore store for the signed-in member. The source of truth is the API (Neon Postgres via
+ * Drizzle, see /server), scoped to the user's household by their session cookie. Every
+ * change is applied locally first (instant UI), then sent to the server as the same action.
+ * A copy is cached per user in localStorage so the app opens instantly and works offline.
  */
-const KEY = 'hqhm.chores.v1'
-const ME_KEY = 'hqhm.me'
+const cacheKey = (userId: string) => `hqhm.chores.v2.${userId}`
 
 export type SyncStatus = 'loading' | 'synced' | 'saving' | 'offline'
 
-function load(): ChoreState {
+function load({ userId, meId }: { userId: string; meId: string }): ChoreState {
   try {
-    const raw = localStorage.getItem(KEY)
-    const me = localStorage.getItem(ME_KEY)
+    const raw = localStorage.getItem(cacheKey(userId))
     if (raw) {
       const parsed = JSON.parse(raw) as ChoreState
-      const s: ChoreState = { ...parsed, activities: parsed.activities ?? [] }
-      return me ? { ...s, meId: me } : s
+      return { ...parsed, activities: parsed.activities ?? [], meId }
     }
   } catch {
-    /* storage unavailable — fall back to seed */
+    /* storage unavailable */
   }
-  return seed()
+  return { members: [], groups: [], chores: [], cleanDays: [], completions: {}, activities: [], meId }
+}
+
+/** Drop every cached household (used on sign-out). */
+export function clearChoreCache() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('hqhm.chores') || k === 'hqhm.me') localStorage.removeItem(k)
+  } catch {
+    /* ignore */
+  }
 }
 
 function reducer(s: ChoreState, a: Action): ChoreState {
   switch (a.type) {
-    case 'hydrate': {
-      const meId = s.meId && a.state.members.some((m) => m.id === s.meId) ? s.meId : a.state.members[0]?.id ?? null
-      return { ...a.state, meId }
-    }
+    case 'hydrate':
+      return { ...a.state, meId: s.meId }
     case 'member/invite':
       return { ...s, members: [...s.members, a.member] }
     case 'member/update':
@@ -103,26 +106,20 @@ const ChoreContext = createContext<Ctx | null>(null)
 /** Actions that only matter on this device. */
 const LOCAL_ONLY = new Set<Action['type']>(['me', 'hydrate'])
 
-export function ChoreProvider({ children }: { children: ReactNode }) {
-  const [state, rawDispatch] = useReducer(reducer, undefined, load)
+export function ChoreProvider({ userId, meId, onSignedOut, children }: { userId: string; meId: string; onSignedOut: () => void; children: ReactNode }) {
+  const [state, rawDispatch] = useReducer(reducer, { userId, meId }, load)
   const [sync, setSync] = useState<SyncStatus>('loading')
   const pending = useRef(0)
+  const signedOut = useRef(onSignedOut)
+  signedOut.current = onSignedOut
 
-  // initial load from the server (and accept an invite link: ?invite=<token>)
+  // initial load from the server, plus a refresh whenever the tab comes back into view
   useEffect(() => {
     let cancelled = false
-    const token = new URLSearchParams(window.location.search).get('invite')
-    ;(async () => {
+    const pull = async () => {
       try {
-        if (token) {
-          const r = await fetch('/api/invites/accept', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) })
-          if (r.ok) {
-            const { memberId } = (await r.json()) as { memberId: string }
-            try { localStorage.setItem(ME_KEY, memberId) } catch { /* ignore */ }
-            rawDispatch({ type: 'me', id: memberId })
-          }
-        }
         const res = await fetch('/api/state')
+        if (res.status === 401) return signedOut.current()
         if (!res.ok) throw new Error(String(res.status))
         const server = (await res.json()) as Omit<ChoreState, 'meId'>
         if (!cancelled) {
@@ -130,24 +127,23 @@ export function ChoreProvider({ children }: { children: ReactNode }) {
           setSync('synced')
         }
       } catch {
-        if (!cancelled) {
-          if (token) rawDispatch({ type: 'member/accept', token })
-          setSync('offline')
-        }
+        if (!cancelled) setSync('offline')
       }
-    })()
-    return () => { cancelled = true }
+    }
+    pull()
+    const onVisible = () => { if (document.visibilityState === 'visible' && pending.current === 0) pull() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { cancelled = true; document.removeEventListener('visibilitychange', onVisible) }
   }, [])
 
   // cache locally
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-      if (state.meId) localStorage.setItem(ME_KEY, state.meId)
+      localStorage.setItem(cacheKey(userId), JSON.stringify(state))
     } catch {
       /* ignore quota / private mode */
     }
-  }, [state])
+  }, [state, userId])
 
   const dispatch = useCallback((a: Action) => {
     rawDispatch(a)
@@ -156,6 +152,7 @@ export function ChoreProvider({ children }: { children: ReactNode }) {
     setSync('saving')
     fetch('/api/actions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
       .then((r) => {
+        if (r.status === 401) signedOut.current()
         if (!r.ok) throw new Error(String(r.status))
         pending.current--
         if (pending.current === 0) setSync('synced')
@@ -180,14 +177,14 @@ export function useChores() {
 /** Build the invite e-mail (opens the user's mail app) for a member. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function inviteMailto(m: Member, from: string): string {
-  const link = `${window.location.origin}${window.location.pathname}?invite=${m.inviteToken}`
+  const link = `${window.location.origin}/signup?invite=${m.inviteToken}`
   const subject = `${from} invited you to our family chore planner`
   const body = [
     `Hi ${m.name},`,
     '',
     `${from} added you to HQHM, our smart-home chore planner, so we can split the housework, plan clean days and see everything on one calendar.`,
     '',
-    `Open this link to join: ${link}`,
+    `Create your account with this link to join: ${link}`,
     '',
     'See you there!',
   ].join('\n')
