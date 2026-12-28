@@ -27,3 +27,8 @@ dist-ssr
 *.MOV
 *.mov
 *.mp4
+
+# secrets
+.env
+.env.*
+!.env.example

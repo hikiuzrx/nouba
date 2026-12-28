@@ -1,0 +1,71 @@
+import { boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import type { Assignment, CleanTask, Repeat } from '../../src/chores/types'
+
+/** One family / house. Everything else is scoped to a household. */
+export const households = pgTable('households', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const members = pgTable(
+  'members',
+  {
+    id: text('id').primaryKey(),
+    householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    email: text('email').notNull().default(''),
+    role: text('role', { enum: ['parent', 'child', 'other'] }).notNull(),
+    color: text('color').notNull(),
+    status: text('status', { enum: ['active', 'invited'] }).notNull(),
+    inviteToken: text('invite_token').notNull(),
+    invitedAt: timestamp('invited_at', { withTimezone: true, mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('members_invite_token_idx').on(t.inviteToken)],
+)
+
+export const groups = pgTable('groups', {
+  id: text('id').primaryKey(),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  color: text('color').notNull(),
+  memberIds: text('member_ids').array().notNull().default([]),
+})
+
+export const chores = pgTable('chores', {
+  id: text('id').primaryKey(),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  /** room id from src/data/house.ts; null = whole house */
+  areaId: text('area_id'),
+  assignment: jsonb('assignment').$type<Assignment>().notNull(),
+  repeat: jsonb('repeat').$type<Repeat>().notNull(),
+  start: date('start', { mode: 'string' }).notNull(),
+  minutes: integer('minutes').notNull().default(15),
+  notes: text('notes'),
+})
+
+export const completions = pgTable(
+  'completions',
+  {
+    choreId: text('chore_id').notNull().references(() => chores.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    memberId: text('member_id').notNull(),
+    householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+    doneAt: timestamp('done_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.choreId, t.date] })],
+)
+
+export const cleanDays = pgTable('clean_days', {
+  id: text('id').primaryKey(),
+  householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  date: date('date', { mode: 'string' }).notNull(),
+  time: text('time').notNull(),
+  memberIds: text('member_ids').array().notNull().default([]),
+  areaIds: text('area_ids').array().notNull().default([]),
+  tasks: jsonb('tasks').$type<CleanTask[]>().notNull().default([]),
+  archived: boolean('archived').notNull().default(false),
+})
