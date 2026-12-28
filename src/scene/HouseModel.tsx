@@ -164,14 +164,14 @@ function GroundFloor({ cut }: { cut: boolean }) {
       <CutAway normal={[0, 0, 1]} point={[8, 1.5, 6.8]} enabled={cut}>
         <Wall a={[4.9, 6.8]} b={[9, 6.8]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(0.8, 1.0, 1.2, 2.2)]} />
         <WindowIn along="x" line={6.8} from={5.7} w={1.0} y={y} bottom={1.2} top={2.2} out={1} shutter={0.3} />
-        <Wall a={[9, 6.8]} b={[12, 6.8]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(1.4, 1.1, 0, 2.45)]} />
-        <DoorIn along="x" line={6.8} from={10.4} w={1.1} y={y} h={2.45} t={EXT} kind="grille" swing={-1} open={1.3} />
-        <Box s={[1.1, 0.3, 0.05]} at={[10.4, 2.45, 6.78]} m="frosted" shadow={false} />
-        <Box s={[1.6, 0.03, 0.75]} at={[10.15, 2.95, 6.92]} m="glass" />
-        <Box s={[0.04, 0.3, 0.7]} at={[10.2, 2.68, 6.92]} m="blackMetal" />
-        <Box s={[0.04, 0.3, 0.7]} at={[11.65, 2.68, 6.92]} m="blackMetal" />
-        <Box s={[0.28, 0.42, 0.1]} at={[11.65, 1.4, 6.93]} m="whiteMatte" />
-        <Box s={[0.2, 0.2, 0.06]} at={[9.7, 2.6, 6.93]} m="glow" shadow={false} />
+        <Wall a={[9, 6.8]} b={[12, 6.8]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(0.2, 1.1, 0, 2.45)]} />
+        <DoorIn along="x" line={6.8} from={9.2} w={1.1} y={y} h={2.45} t={EXT} kind="grille" swing={-1} open={1.3} />
+        <Box s={[1.1, 0.3, 0.05]} at={[9.2, 2.45, 6.78]} m="frosted" shadow={false} />
+        <Box s={[1.5, 0.03, 0.75]} at={[9.0, 2.95, 6.92]} m="glass" />
+        <Box s={[0.04, 0.3, 0.7]} at={[9.02, 2.68, 6.92]} m="blackMetal" />
+        <Box s={[0.04, 0.3, 0.7]} at={[10.44, 2.68, 6.92]} m="blackMetal" />
+        <Box s={[0.28, 0.42, 0.1]} at={[8.55, 1.4, 6.93]} m="whiteMatte" />
+        <Box s={[0.2, 0.2, 0.06]} at={[8.2, 2.6, 6.93]} m="glow" shadow={false} />
       </CutAway>
       {/* bedroom wing: hallway window + bedroom window on the passage */}
       <CutAway normal={[1, 0, 0]} point={[5.1, 1.5, 9]} enabled={cut}>
@@ -279,12 +279,10 @@ function FirstFloor({ cut }: { cut: boolean }) {
         <Wall a={[12, 2.3]} b={[12, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="paint" />
       </CutAway>
       <CutAway normal={[0, 0, 1]} point={[8, F + 1.5, 6.8]} enabled={cut}>
-        <Wall a={[4.9, 6.8]} b={[7.3, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="stucco" openings={[op(0.5, 1.4, 0.9, 2.3)]} />
-        <Wall a={[7.3, 6.8]} b={[9, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(0.3, 0.8, 1.2, 2.1)]} />
-        <Wall a={[9, 6.8]} b={[12, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.4, 1.1, 1.2, 2.2)]} />
-        <WindowIn along="x" line={6.8} from={5.4} w={1.4} y={y} bottom={0.9} top={2.3} out={1} shutter={0.2} />
-        <WindowIn along="x" line={6.8} from={7.6} w={0.8} y={y} bottom={1.2} top={2.1} out={1} />
-        <WindowIn along="x" line={6.8} from={10.4} w={1.1} y={y} bottom={1.2} top={2.2} out={1} shutter={0} />
+        <Wall a={[4.9, 6.8]} b={[7.3, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="stucco" openings={[op(0.4, 1.8, 0.9, 2.3)]} />
+        <Wall a={[7.3, 6.8]} b={[9, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="paint" />
+        <Wall a={[9, 6.8]} b={[12, 6.8]} y={y} h={HF} t={EXT} outer="stone" inner="paint" />
+        <WindowIn along="x" line={6.8} from={5.3} w={1.8} y={y} bottom={0.9} top={2.3} out={1} shutter={0.2} />
       </CutAway>
       <CutAway normal={[1, 0, 0]} point={[5.1, F + 1.5, 9]} enabled={cut}>
         <Wall a={[4.9, 6.8]} b={[4.9, 8.6]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(0.4, 1.0, 1.0, 2.2)]} />
@@ -295,21 +293,18 @@ function FirstFloor({ cut }: { cut: boolean }) {
       </CutAway>
       {/* first floor continues over the garage + covered area (x 0..12, z 11.5..14.6) */}
       <CutAway normal={[0, 0, 1]} point={[8, F + 1.5, 11.5]} enabled={cut}>
-        <Wall a={[5.3, 11.5]} b={[12, 11.5]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.6, 1.4, 1.0, 2.2), op(4.4, 1.2, 1.0, 2.2)]} />
-        <WindowIn along="x" line={11.5} from={6.9} w={1.4} y={y} bottom={1.0} top={2.2} out={1} shutter={0.3} />
-        <WindowIn along="x" line={11.5} from={9.7} w={1.2} y={y} bottom={1.0} top={2.2} out={1} shutter={0.3} />
+        <Wall a={[5.3, 11.5]} b={[10.4, 11.5]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.8, 1.6, 1.0, 2.2)]} />
+        <WindowIn along="x" line={11.5} from={7.1} w={1.6} y={y} bottom={1.0} top={2.2} out={1} shutter={0.3} />
       </CutAway>
       <CutAway normal={[0, 0, 1]} point={[6, F + 1.5, 14.6]} enabled={cut}>
-        <Wall a={[0, 14.6]} b={[12, 14.6]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.3, 1.2, 1.0, 2.2), op(7.0, 1.2, 1.0, 2.2)]} />
+        <Wall a={[0, 14.6]} b={[10.4, 14.6]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.3, 1.2, 1.0, 2.2)]} />
         <WindowIn along="x" line={14.6} from={1.3} w={1.2} y={y} bottom={1.0} top={2.2} out={1} shutter={0.4} />
-        <WindowIn along="x" line={14.6} from={7.0} w={1.2} y={y} bottom={1.0} top={2.2} out={1} shutter={0.4} />
       </CutAway>
       <CutAway normal={[-1, 0, 0]} point={[0, F + 1.5, 13]} enabled={cut}>
         <Wall a={[0, 11.5]} b={[0, 14.6]} y={y} h={HF} t={EXT} outer="stucco" inner="stone" />
       </CutAway>
-      <CutAway normal={[1, 0, 0]} point={[12, F + 1.5, 13]} enabled={cut}>
-        <Wall a={[12, 11.5]} b={[12, 14.6]} y={y} h={HF} t={EXT} outer="stone" inner="paint" openings={[op(1.0, 1.0, 1.1, 2.2)]} />
-        <WindowIn along="z" line={12} from={12.5} w={1.0} y={y} bottom={1.1} top={2.2} out={-1} />
+      <CutAway normal={[1, 0, 0]} point={[10.4, F + 1.5, 13]} enabled={cut}>
+        <Wall a={[10.4, 11.5]} b={[10.4, 14.6]} y={y} h={HF} t={EXT} outer="stone" inner="paint" />
       </CutAway>
       <Wall a={[3.9, 11.5]} b={[5.3, 11.5]} y={y} h={HF} t={INT} openings={[op(0.3, 0.8, 0, 2.1)]} />
       <DoorIn along="x" line={11.5} from={4.2} w={0.8} y={y} kind="pine" swing={1} />
@@ -395,9 +390,8 @@ function FirstFloor({ cut }: { cut: boolean }) {
       <Place p={[0.33, y, 12.8]} q={1}><SlidingWardrobe w={2.0} h={2.4} doors={2} /></Place>
 
       {/* ── room over the covered area (not filmed inside) ── */}
-      <Place p={[9.0, y, 13.0]}><Bed w={1.4} l={2.0} frame="oak" cover="fabricBeige" /></Place>
-      <Place p={[7.6, y, 11.72]}><Radiator w={1.2} /></Place>
-      <Place p={[10.3, y, 11.72]}><Radiator w={1.0} /></Place>
+      <Place p={[8.6, y, 13.3]}><Bed w={1.4} l={2.0} frame="oak" cover="fabricBeige" /></Place>
+      <Place p={[7.9, y, 11.72]}><Radiator w={1.2} /></Place>
     </group>
   )
 }
@@ -413,21 +407,22 @@ function Courtyard({ cut }: { cut: boolean }) {
   const H = 3.2
   const Z0 = 11.5 // front edge of the covered area / north wall of the passage
   const Z1 = 14.6 // south wall of the house and the passage
-  const GATE = 19
+  const E = 10.4 // east edge of the yard / covered area; the passage starts here
+  const GATE = E + 7
   const slope = 0.42
   return (
     <group>
       {/* east boundary wall of the yard, continuing as the passage's north wall */}
-      <CutAway normal={[1, 0, 0]} point={[12, 1, 9]} enabled={cut}>
-        <Wall a={[12, 6.8]} b={[12, Z0]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+      <CutAway normal={[1, 0, 0]} point={[E, 1, 9]} enabled={cut}>
+        <Wall a={[E, 6.8]} b={[E, Z0]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
       </CutAway>
-      <CutAway normal={[0, 0, -1]} point={[15.5, 1, Z0]} enabled={cut}>
-        <Wall a={[12, Z0]} b={[GATE, Z0]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
-        <Box s={[GATE - 12, 0.08, 0.35]} at={[12, G + H, Z0 - 0.175]} m="paint" />
+      <CutAway normal={[0, 0, -1]} point={[(E + GATE) / 2, 1, Z0]} enabled={cut}>
+        <Wall a={[E, Z0]} b={[GATE, Z0]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+        <Box s={[GATE - E, 0.08, 0.35]} at={[E, G + H, Z0 - 0.175]} m="paint" />
       </CutAway>
-      <CutAway normal={[0, 0, 1]} point={[15.5, 1, Z1]} enabled={cut}>
-        <Wall a={[12, Z1]} b={[GATE, Z1]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
-        <Box s={[GATE - 12, 0.08, 0.35]} at={[12, G + H, Z1 - 0.175]} m="paint" />
+      <CutAway normal={[0, 0, 1]} point={[(E + GATE) / 2, 1, Z1]} enabled={cut}>
+        <Wall a={[E, Z1]} b={[GATE, Z1]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+        <Box s={[GATE - E, 0.08, 0.35]} at={[E, G + H, Z1 - 0.175]} m="paint" />
       </CutAway>
       {/* street gate at the east end of the passage, under a terracotta porch roof */}
       <CutAway normal={[1, 0, 0]} point={[GATE, 1, 13]} enabled={cut}>
@@ -447,7 +442,7 @@ function Courtyard({ cut }: { cut: boolean }) {
 
       {/* ── south block, ground floor: garage + covered area ── */}
       <CutAway normal={[0, 0, 1]} point={[6, 1.5, Z1]} enabled={cut}>
-        <Wall a={[0, Z1]} b={[12, Z1]} y={G} h={HG} t={EXT} outer="stone" inner="stone" />
+        <Wall a={[0, Z1]} b={[E, Z1]} y={G} h={HG} t={EXT} outer="stone" inner="stone" />
       </CutAway>
       <CutAway normal={[-1, 0, 0]} point={[0, 1.5, 13]} enabled={cut}>
         <Wall a={[0, Z0]} b={[0, Z1]} y={G} h={HG} t={EXT} outer="paint" inner="stone" />
@@ -457,13 +452,13 @@ function Courtyard({ cut }: { cut: boolean }) {
       <group position={[4.5, G, Z0 + 0.3]} rotation={[0, -Math.PI / 2, 0]}><RollUpShutter w={2.5} h={2.5} /></group>
       <Box s={[0.1, 0.12, 0.6]} at={[4.62, G + 2.75, 12.75]} m="glow" shadow={false} />
       {/* covered area: square pillar under the first floor's front edge, outdoor AC on the back wall */}
-      <Box s={[0.4, HGI, 0.4]} at={[8.2, G, Z0 - 0.05]} m="stone" />
-      <Box s={[7.5, 0.3, 0.3]} at={[4.5, G + HGI - 0.3, Z0 - 0.05]} m="paint" />
+      <Box s={[0.4, HGI, 0.4]} at={[7.3, G, Z0 - 0.05]} m="stone" />
+      <Box s={[E - 4.5, 0.3, 0.3]} at={[4.5, G + HGI - 0.3, Z0 - 0.05]} m="paint" />
       <On p={[5.4, 2.3, Z1 - 0.28]} q={2}><ACOutdoor /></On>
       <Place p={[6.4, G, 13.4]}><LaundryRack /></Place>
       <Place p={[7.6, G, 13.9]} q={1}><LaundryRack /></Place>
-      <Box s={[0.42, 0.42, 0.42]} at={[9.4, G, 13.9]} m="whiteMatte" />
-      <Box s={[0.5, 0.85, 0.5]} at={[10.1, G, 13.85]} m="whiteMatte" />
+      <Box s={[0.42, 0.42, 0.42]} at={[8.9, G, 13.9]} m="whiteMatte" />
+      <Box s={[0.5, 0.85, 0.5]} at={[9.6, G, 13.85]} m="whiteMatte" />
     </group>
   )
 }
@@ -475,19 +470,19 @@ function Roof({ cut }: { cut: boolean }) {
       <Box s={[7.925, 0.22, 1.475]} at={[4.2, ROOF, -0.125]} m="roof" />
       <Box s={[12.25, 0.22, 5.45]} at={[-0.125, ROOF, 1.35]} m="roof" />
       <Box s={[5.425, 0.22, 4.7]} at={[-0.125, ROOF, 6.8]} m="roof" />
-      <Box s={[12.25, 0.22, 3.225]} at={[-0.125, ROOF, 11.5]} m="roof" />
+      <Box s={[10.65, 0.22, 3.225]} at={[-0.125, ROOF, 11.5]} m="roof" />
       <Wall a={[4.2, 0]} b={[12, 0]} y={r} h={0.8} t={0.2} outer="paint" inner="stone" />
       <Wall a={[0, 1.35]} b={[0, 14.6]} y={r} h={0.8} t={0.2} outer="paint" inner="stone" />
       <Wall a={[12, 0]} b={[12, 6.8]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
-      <Wall a={[12, 11.5]} b={[12, 14.6]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
+      <Wall a={[10.4, 11.5]} b={[10.4, 14.6]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
       <Wall a={[0, 1.35]} b={[4.2, 1.35]} y={r} h={0.8} t={0.2} outer="paint" inner="stone" />
       <Wall a={[4.2, 0]} b={[4.2, 1.35]} y={r} h={0.8} t={0.2} outer="paint" inner="stone" />
       <CutAway normal={[0, 0, 1]} point={[8, ROOF, 6.8]} enabled={cut}>
         <Wall a={[5.3, 6.8]} b={[12, 6.8]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
-        <Wall a={[0, 14.6]} b={[12, 14.6]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
+        <Wall a={[0, 14.6]} b={[10.4, 14.6]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
       </CutAway>
       <Wall a={[5.3, 6.8]} b={[5.3, 11.5]} y={r} h={0.8} t={0.2} outer="paint" inner="stone" />
-      <Wall a={[5.3, 11.5]} b={[12, 11.5]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
+      <Wall a={[5.3, 11.5]} b={[10.4, 11.5]} y={r} h={0.8} t={0.2} outer="stone" inner="paint" />
       <Box s={[3.2, 2.3, 4.7]} at={[8.9, r, 2.2]} m={['stone', 'stone', 'roof', 'roof', 'stone', 'stone'] as MatRef[]} />
       <Place p={[2.5, r, 4.0]}><ACOutdoor /></Place>
       <Box s={[0.8, 1.2, 0.8]} at={[6.0, r, 3.0]} m="whiteMatte" />
