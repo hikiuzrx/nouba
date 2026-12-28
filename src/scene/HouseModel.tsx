@@ -96,49 +96,41 @@ function Stairs() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Ground floor — open plan, as filmed (≈13–47 s):
-//  • walnut flat door (from the stair vestibule) opens straight into ONE open space;
-//    fridge + white drawer cabinet + intercom beside the door
-//  • a short wall block holds the WC and bathroom (pine doors, the bathroom one with a
-//    round window); the oak storage cart + chest freezer stand against it with a small
-//    wall shelf for the Wi-Fi modem above — it does not close off the open space
-//  • straight ahead: a white rectangular post under a dropped beam; left of it → the
-//    kitchen (L-shaped mosaic bar + open oak kitchen under the window), right → living
-//  • living: grey sofas, coffee table, TV in a white built-in; behind the sofas a white
-//    decorative partition with rectangular openings forms a small hallway (two windows,
-//    radiator, white/oak cabinet) leading straight to the bedroom door
-//  • bedroom: wave-panel wall with AC + dresser, 3-door sliding wardrobe, double bed,
-//    nightstands, display cabinet
+// Ground floor — open plan, re-read from the footage (≈13–47 s).
+// Standing at the flat door (from the stair vestibule, facing west) and turning right
+// you pass, in order: the rectangular post → the L-shaped mosaic kitchen bar → the
+// kitchen wall (tiles, clock) → a pine door (storage) → AC + radiator → the bathroom door
+// with a round window → a short wall carrying the storage cart, chest freezer and the
+// Wi-Fi modem shelf → the fridge → the shoe cabinet → back to the door.
+// Left of the post is the living area: TV in a white built-in under a dropped beam,
+// sofas, and behind them the slotted decorative partition that forms the small hallway
+// along the front windows to the bedroom. Bathroom + toilet are ONE room.
 // ─────────────────────────────────────────────────────────────────────────
 
 type Seg = { len: number; hole?: number } // hole = opening height (vertically centred in its row)
 type Row = { h: number; segs: Seg[] }
 
-/**
- * Decorative partition with rectangular openings of varied size/orientation.
- * Runs along +z from (x, z0). Rows are listed bottom → top.
- */
-function SlotPartition({ x, z0, y, t = 0.28, rows }: { x: number; z0: number; y: number; t?: number; rows: Row[] }) {
+/** Decorative partition with rectangular openings; runs along +x from (x0, z). Rows bottom → top. */
+function SlotPartition({ x0, z, y, t = 0.28, rows }: { x0: number; z: number; y: number; t?: number; rows: Row[] }) {
   const parts: ReactNode[] = []
   let yy = y
   rows.forEach((row, ri) => {
-    let zz = z0
+    let xx = x0
     row.segs.forEach((s, si) => {
       const key = `${ri}-${si}`
       if (s.hole === undefined) {
-        parts.push(<Box key={key} s={[t, row.h, s.len]} at={[x - t / 2, yy, zz]} m="whiteMatte" />)
+        parts.push(<Box key={key} s={[s.len, row.h, t]} at={[xx, yy, z - t / 2]} m="whiteMatte" />)
       } else {
         const pad = (row.h - s.hole) / 2
         if (pad > 0.001) {
-          parts.push(<Box key={key + 'b'} s={[t, pad, s.len]} at={[x - t / 2, yy, zz]} m="whiteMatte" />)
-          parts.push(<Box key={key + 't'} s={[t, pad, s.len]} at={[x - t / 2, yy + pad + s.hole, zz]} m="whiteMatte" />)
+          parts.push(<Box key={key + 'b'} s={[s.len, pad, t]} at={[xx, yy, z - t / 2]} m="whiteMatte" />)
+          parts.push(<Box key={key + 't'} s={[s.len, pad, t]} at={[xx, yy + pad + s.hole, z - t / 2]} m="whiteMatte" />)
         }
-        // a decorative object in some niches
         if (s.hole > 0.2 && (ri + si) % 3 === 0) {
-          parts.push(<Box key={key + 'o'} s={[0.12, Math.min(0.2, s.hole - 0.05), 0.12]} at={[x - 0.06, yy + pad, zz + s.len / 2 - 0.06]} m={colorMat(['#c7a46b', '#8d6e63', '#d9d0c1'][(ri + si) % 3])} shadow={false} />)
+          parts.push(<Box key={key + 'o'} s={[0.12, Math.min(0.2, s.hole - 0.05), 0.12]} at={[xx + s.len / 2 - 0.06, yy + pad, z - 0.06]} m={colorMat(['#c7a46b', '#8d6e63', '#d9d0c1'][(ri + si) % 3])} shadow={false} />)
         }
       }
-      zz += s.len
+      xx += s.len
     })
     yy += row.h
   })
@@ -146,9 +138,10 @@ function SlotPartition({ x, z0, y, t = 0.28, rows }: { x: number; z0: number; y:
 }
 
 const P = 0.1 // partition post width
+// two rows of mixed horizontal / vertical openings, then one big open row at the bottom
 const PARTITION_ROWS: Row[] = [
-  { h: 0.12, segs: [{ len: 2.2 }] }, // plinth
-  { h: 0.78, segs: [{ len: P }, { len: 2.2 - 2 * P, hole: 0.78 }, { len: P }] }, // big open bottom row (no cap)
+  { h: 0.12, segs: [{ len: 2.2 }] },
+  { h: 0.78, segs: [{ len: P }, { len: 2.2 - 2 * P, hole: 0.78 }, { len: P }] },
   { h: 0.1, segs: [{ len: 2.2 }] },
   { h: 0.7, segs: [{ len: P }, { len: 0.55, hole: 0.26 }, { len: P }, { len: 0.22, hole: 0.6 }, { len: P }, { len: 0.7, hole: 0.26 }, { len: P }, { len: 0.25, hole: 0.5 }, { len: 0.08 }] },
   { h: 0.1, segs: [{ len: 2.2 }] },
@@ -162,10 +155,12 @@ function GroundFloor({ cut }: { cut: boolean }) {
     <group>
       {/* ── exterior walls (stone cladding outside) ── */}
       <CutAway normal={[0, 0, 1]} point={[6, 1.5, 11]} enabled={cut}>
-        <Wall a={[0, 11]} b={[12, 11]} y={y} h={HG} t={EXT} outer="stone" inner="paint"
-          openings={[op(0.3, 3.0, 0, 2.5), op(4.4, 1.2, 1.0, 2.2), op(7.4, 1.0, 1.2, 2.2), op(10.6, 1.1, 0, 2.45)]} />
-        <group position={[0.3, y, 11]}><RollUpShutter w={3.0} h={2.5} /></group>
-        <WindowIn along="x" line={11} from={4.4} w={1.2} y={y} bottom={1.0} top={2.2} out={1} shutter={0.25} />
+        <Wall a={[0, 11]} b={[4, 11]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(1.2, 1.2, 1.0, 2.2)]} />
+        <Wall a={[4, 11]} b={[12, 11]} y={y} h={HG} t={EXT} outer="stone" inner="paint"
+          openings={[op(0.4, 1.0, 1.0, 2.2), op(1.8, 1.0, 1.0, 2.2), op(3.4, 1.0, 1.2, 2.2), op(6.6, 1.1, 0, 2.45)]} />
+        <WindowIn along="x" line={11} from={1.2} w={1.2} y={y} bottom={1.0} top={2.2} out={1} shutter={0.3} />
+        <WindowIn along="x" line={11} from={4.4} w={1.0} y={y} bottom={1.0} top={2.2} out={1} shutter={0.25} />
+        <WindowIn along="x" line={11} from={5.8} w={1.0} y={y} bottom={1.0} top={2.2} out={1} shutter={0.25} />
         <WindowIn along="x" line={11} from={7.4} w={1.0} y={y} bottom={1.2} top={2.2} out={1} shutter={0.3} />
         <DoorIn along="x" line={11} from={10.6} w={1.1} y={y} h={2.45} t={EXT} kind="grille" swing={-1} open={1.3} />
         <Box s={[1.1, 0.3, 0.05]} at={[10.6, 2.45, 10.98]} m="frosted" shadow={false} />
@@ -173,115 +168,105 @@ function GroundFloor({ cut }: { cut: boolean }) {
         <Box s={[0.04, 0.3, 0.7]} at={[10.4, 2.68, 11.12]} m="blackMetal" />
         <Box s={[0.04, 0.3, 0.7]} at={[11.85, 2.68, 11.12]} m="blackMetal" />
         <Box s={[0.28, 0.42, 0.1]} at={[11.85, 1.4, 11.13]} m="whiteMatte" />
-        <On p={[3.85, 2.3, 11.15]} q={0}><ACOutdoor /></On>
       </CutAway>
       <CutAway normal={[0, 0, -1]} point={[6, 1.5, 0]} enabled={cut}>
-        <Wall a={[0, 0]} b={[4.2, 0]} y={y} h={HG} t={EXT} outer="wave" inner="stone" />
-        <Wall a={[4.2, 0]} b={[12, 0]} y={y} h={HG} t={EXT} outer="paint" inner="stone" openings={[op(1.3, 1.4, 1.0, 2.2), op(5.9, 1.2, 1.0, 2.2)]} />
-        <WindowIn along="x" line={0} from={5.5} w={1.4} y={y} bottom={1.0} top={2.2} out={-1} />
-        <WindowIn along="x" line={0} from={10.1} w={1.2} y={y} bottom={1.0} top={2.2} out={-1} />
+        <Wall a={[0, 0]} b={[12, 0]} y={y} h={HG} t={EXT} outer="paint" inner="stone"
+          openings={[op(1.5, 1.4, 1.0, 2.2), op(6.0, 1.4, 1.1, 2.2), op(10.0, 1.0, 1.2, 2.2)]} />
+        <WindowIn along="x" line={0} from={1.5} w={1.4} y={y} bottom={1.0} top={2.2} out={-1} />
+        <WindowIn along="x" line={0} from={6.0} w={1.4} y={y} bottom={1.1} top={2.2} out={-1} shutter={0.1} />
+        <WindowIn along="x" line={0} from={10.0} w={1.0} y={y} bottom={1.2} top={2.2} out={-1} />
       </CutAway>
       <CutAway normal={[-1, 0, 0]} point={[0, 1.5, 5.5]} enabled={cut}>
-        <Wall a={[0, 0]} b={[0, 3.8]} y={y} h={HG} t={EXT} outer="paint" inner="stone" openings={[op(2.4, 0.9, 1.1, 2.1)]} />
-        <Wall a={[0, 3.8]} b={[0, 7]} y={y} h={HG} t={EXT} outer="paint" inner="stone" openings={[op(0.5, 1.0, 1.0, 2.2), op(1.9, 1.0, 1.0, 2.2)]} />
-        <Wall a={[0, 7]} b={[0, 11]} y={y} h={HG} t={EXT} outer="paint" inner="stone" />
-        <WindowIn along="z" line={0} from={2.4} w={0.9} y={y} bottom={1.1} top={2.1} out={1} />
-        <WindowIn along="z" line={0} from={4.3} w={1.0} y={y} bottom={1.0} top={2.2} out={1} />
-        <WindowIn along="z" line={0} from={5.7} w={1.0} y={y} bottom={1.0} top={2.2} out={1} />
+        <Wall a={[0, 0]} b={[0, 6.6]} y={y} h={HG} t={EXT} outer="paint" inner="stone" openings={[op(4.2, 1.2, 1.0, 2.2)]} />
+        <Wall a={[0, 6.6]} b={[0, 11]} y={y} h={HG} t={EXT} outer="wave" inner="stone" />
+        <WindowIn along="z" line={0} from={4.2} w={1.2} y={y} bottom={1.0} top={2.2} out={1} />
       </CutAway>
       <CutAway normal={[1, 0, 0]} point={[12, 1.5, 5.5]} enabled={cut}>
-        <Wall a={[12, 0]} b={[12, 2.4]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(0.8, 1.2, 1.0, 2.2)]} />
-        <Wall a={[12, 2.4]} b={[12, 4.8]} y={y} h={HG} t={EXT} outer="stone" inner="bathTiles" openings={[op(0.9, 0.6, 1.6, 2.2)]} />
-        <Wall a={[12, 4.8]} b={[12, 7]} y={y} h={HG} t={EXT} outer="stone" inner="bathTiles" openings={[op(0.9, 0.5, 1.6, 2.1)]} />
+        <Wall a={[12, 0]} b={[12, 4.4]} y={y} h={HG} t={EXT} outer="stone" inner="paint" openings={[op(1.2, 1.0, 1.2, 2.2)]} />
+        <Wall a={[12, 4.4]} b={[12, 7]} y={y} h={HG} t={EXT} outer="stone" inner="bathTiles" openings={[op(1.0, 0.6, 1.6, 2.2)]} />
         <Wall a={[12, 7]} b={[12, 11]} y={y} h={HG} t={EXT} outer="stone" inner="paint" />
-        <WindowIn along="z" line={12} from={0.8} w={1.2} y={y} bottom={1.0} top={2.2} out={-1} />
-        <WindowIn along="z" line={12} from={3.3} w={0.6} y={y} bottom={1.6} top={2.2} out={-1} shutter={0} />
-        <WindowIn along="z" line={12} from={5.7} w={0.5} y={y} bottom={1.6} top={2.1} out={-1} shutter={0} />
+        <WindowIn along="z" line={12} from={1.2} w={1.0} y={y} bottom={1.2} top={2.2} out={-1} />
+        <WindowIn along="z" line={12} from={5.4} w={0.6} y={y} bottom={1.6} top={2.2} out={-1} shutter={0} />
       </CutAway>
 
-      {/* ── garage (closed) + stair hall ── */}
-      <Wall a={[3.6, 7]} b={[3.6, 11]} y={y} h={HGI} t={INT} />
-      <Wall a={[0, 7]} b={[3.6, 7]} y={y} h={HGI} t={INT} />
+      {/* ── stair hall + flat door ── */}
       <Wall a={[9, 7]} b={[9, 11]} y={y} h={HGI} t={INT} openings={[op(3.05, 0.9, 0, 2.15)]} />
       <DoorIn along="z" line={9} from={10.05} w={0.9} y={y} h={2.15} kind="walnut" swing={1} open={1.2} />
-      <Wall a={[9, 7]} b={[9.6, 7]} y={y} h={HGI} t={INT} />
-      <Wall a={[9.6, 7]} b={[12, 7]} y={y} h={HGI} t={INT} outer="paint" inner="bathTiles" />
+      <Wall a={[9, 7]} b={[12, 7]} y={y} h={HGI} t={INT} outer="paint" inner="bathTiles" />
       <Stairs />
 
-      {/* ── short wall block: bathroom + WC (does not close the open space) ── */}
-      <Wall a={[9.6, 2.4]} b={[9.6, 7]} y={y} h={HGI} t={INT} outer="bathTiles" inner="paint"
-        openings={[op(0.7, 0.8, 0, 2.1), op(3.5, 0.75, 0, 2.1)]} />
-      <DoorIn along="z" line={9.6} from={3.1} w={0.8} y={y} kind="pine" swing={-1} />
-      <DoorIn along="z" line={9.6} from={5.9} w={0.75} y={y} kind="pine" swing={-1} />
-      <Wall a={[9.6, 2.4]} b={[12, 2.4]} y={y} h={HGI} t={INT} outer="bathTiles" inner="paint" />
-      <Wall a={[9.6, 4.8]} b={[12, 4.8]} y={y} h={HGI} t={INT} outer="bathTiles" inner="bathTiles" />
-      {/* against the block, in the open space: storage cart, chest freezer, modem shelf */}
-      <Place p={[9.36, y, 4.97]} q={3}><StorageCart /></Place>
-      <Place p={[9.3, y, 5.53]} q={3}><ChestFreezer /></Place>
-      <Place p={[9.48, y + 1.35, 5.1]} q={3}><ModemShelf /></Place>
-      <On p={[9.5, y + 2.3, 4.2]} q={3}><ACUnit /></On>
-      <Place p={[9.45, y, 1.0]} q={3}><Radiator w={0.8} /></Place>
+      {/* ── bathroom (bath + toilet in ONE room); its short south wall is the stub ── */}
+      <Wall a={[7.9, 4.4]} b={[7.9, 7]} y={y} h={HGI} t={INT} outer="bathTiles" inner="paint" openings={[op(0.9, 0.8, 0, 2.1)]} />
+      <DoorIn along="z" line={7.9} from={5.3} w={0.8} y={y} kind="pine" swing={-1} open={1.0} />
+      <Wall a={[7.9, 7]} b={[9, 7]} y={y} h={HGI} t={INT} outer="paint" inner="bathTiles" />
+      <Wall a={[7.9, 4.4]} b={[12, 4.4]} y={y} h={HGI} t={INT} outer="bathTiles" inner="paint" />
+      <On p={[7.78, y + 2.3, 4.85]} q={3}><ACUnit /></On>
+      <Place p={[7.76, y, 4.85]} q={3}><Radiator w={0.7} /></Place>
+      <Place p={[11.5, y, 4.9]}><Shower /></Place>
+      <Place p={[11.7, y, 6.35]} q={3}><Toilet /></Place>
+      <Place p={[9.9, y, 4.65]}><Vanity w={0.8} /></Place>
 
-      {/* ── entry: fridge + white drawer cabinet beside the flat door ── */}
-      <Place p={[8.62, y, 8.55]} q={3}><Fridge /></Place>
-      <Place p={[8.8, y, 9.5]} q={3}><ShoeCabinet w={0.75} h={1.15} d={0.4} /></Place>
-      <Box s={[0.04, 0.2, 0.14]} at={[8.92, y + 1.4, 9.92]} m="whiteMatte" shadow={false} />
+      {/* ── storage room behind the pine door next to the kitchen ── */}
+      <Wall a={[9, 0]} b={[9, 4.4]} y={y} h={HGI} t={INT} outer="paint" inner="kitchenTiles" openings={[op(3.4, 0.8, 0, 2.1)]} />
+      <DoorIn along="z" line={9} from={3.4} w={0.8} y={y} kind="pine" swing={-1} />
+      <Box s={[0.45, 2.0, 2.6]} at={[11.45, y, 0.3]} m="oak" />
 
-      {/* ── rectangular post + dropped beams (kitchen to the left, living to the right) ── */}
-      <Box s={[0.4, HGI, 0.45]} at={[6.65, y, 8.0]} m="paint" />
-      <Box s={[3.05, 0.22, 0.2]} at={[3.6, y + HGI - 0.22, 8.12]} m="paint" />
-      <Box s={[0.2, 0.22, 2.55]} at={[6.75, y + HGI - 0.22, 8.45]} m="paint" />
+      {/* ── by the door: chest freezer + storage cart against the stub, modem shelf, fridge, shoe cabinet ── */}
+      <Place p={[8.17, y, 7.27]}><StorageCart /></Place>
+      <Place p={[8.7, y, 7.34]}><ChestFreezer /></Place>
+      <Place p={[8.45, y + 1.45, 7.17]}><ModemShelf /></Place>
+      <Place p={[8.62, y, 8.15]} q={3}><Fridge /></Place>
+      <Place p={[8.8, y, 9.55]} q={3}><ShoeCabinet w={0.75} h={1.15} d={0.4} /></Place>
+      <Box s={[0.04, 0.2, 0.14]} at={[8.92, y + 1.4, 9.0]} m="whiteMatte" shadow={false} />
 
-      {/* ── kitchen: open oak runs (L) + L-shaped mosaic bar ── */}
-      <Place p={[5.15, y, 10.57]} q={2}><KitchenRun w={2.9} open hob={false} oven={false} sink /></Place>
-      <Box s={[1.2, 1.0, 0.02]} at={[3.7, y + 0.92, 10.86]} m="kitchenTiles" shadow={false} />
-      <Place p={[3.99, y, 9.41]} q={1}><KitchenRun w={1.7} open /></Place>
-      <Box s={[0.02, 1.0, 1.8]} at={[3.67, y + 0.92, 8.45]} m="kitchenTiles" shadow={false} />
-      <Place p={[4.7, y, 8.25]} q={2}><KitchenRun w={2.0} carcass="mosaic" top="greyCounter" oven={false} hob={false} /></Place>
-      <Place p={[6.0, y, 9.0]} q={1}><KitchenRun w={0.9} carcass="mosaic" top="greyCounter" oven={false} hob={false} /></Place>
+      {/* ── rectangular post + dropped beam (kitchen on one side, living on the other) ── */}
+      <Box s={[0.4, HGI, 0.45]} at={[6.7, y, 5.95]} m="paint" />
+      <Box s={[2.4, 0.22, 0.2]} at={[4.3, y + HGI - 0.22, 6.08]} m="paint" />
+      <Box s={[0.8, 0.22, 0.2]} at={[7.1, y + HGI - 0.22, 6.08]} m="paint" />
 
-      {/* ── living: sofas, coffee table, TV in a white built-in ── */}
-      <Place p={[1.9, y, 5.2]} q={1}><Sofa w={2.0} arms="both" /></Place>
-      <Place p={[3.5, y, 6.5]} q={2}><Sofa w={2.0} arms="both" /></Place>
-      <Place p={[3.25, y, 5.0]} q={1}><CoffeeTable w={1.0} d={0.6} /></Place>
-      <Box s={[1.75, 0.45, 0.4]} at={[2.45, y, 3.86]} m="whiteMatte" />
-      <Box s={[0.12, 2.6, 0.4]} at={[2.45, y, 3.86]} m="whiteMatte" />
-      <Box s={[0.12, 2.6, 0.4]} at={[4.08, y, 3.86]} m="whiteMatte" />
-      <Box s={[1.75, 0.06, 0.4]} at={[2.45, y + 2.0, 3.86]} m="whiteMatte" />
-      <Box s={[1.75, 0.06, 0.4]} at={[2.45, y + 2.55, 3.86]} m="whiteMatte" />
-      <Place p={[3.3, y + 0.45, 4.05]}><TV w={1.1} /></Place>
-      <On p={[2.4, y + 2.3, 6.85]} q={2}><ACUnit /></On>
+      {/* ── kitchen: open oak runs + L-shaped mosaic bar ── */}
+      <Place p={[6.6, y, 0.42]}><KitchenRun w={3.8} open sink /></Place>
+      <Box s={[1.3, 1.0, 0.02]} at={[4.7, y + 0.92, 0.14]} m="kitchenTiles" shadow={false} />
+      <Box s={[1.5, 1.0, 0.02]} at={[7.4, y + 0.92, 0.14]} m="kitchenTiles" shadow={false} />
+      <Place p={[8.58, y, 1.9]} q={3}><KitchenRun w={1.6} open hob={false} oven={false} /></Place>
+      <Place p={[6.3, y, 2.9]}><KitchenRun w={2.4} carcass="mosaic" top="greyCounter" oven={false} hob={false} /></Place>
+      <Place p={[4.8, y, 2.2]} q={3}><KitchenRun w={1.4} carcass="mosaic" top="greyCounter" oven={false} hob={false} /></Place>
 
-      {/* ── decorative partition behind the sofa → small hallway to the bedroom ── */}
-      <SlotPartition x={1.3} z0={3.8} y={y} rows={PARTITION_ROWS} />
+      {/* ── dining ── */}
+      <Place p={[2.2, y, 1.9]}><DiningTable w={1.6} d={0.9} chairs={6} /></Place>
+      <Place p={[2.2, y, 0.22]}><Radiator w={1.0} /></Place>
+      <Place p={[1.4, y, 6.24]} q={2}><SlidingWardrobe w={2.0} h={2.6} doors={2} /></Place>
+
+      {/* ── living: TV in a white built-in under the beam, sofas, partition behind them ── */}
+      <Box s={[2.0, 0.45, 0.4]} at={[4.3, y, 6.2]} m="whiteMatte" />
+      <Box s={[0.12, 2.6, 0.4]} at={[4.3, y, 6.2]} m="whiteMatte" />
+      <Box s={[0.12, 2.6, 0.4]} at={[6.18, y, 6.2]} m="whiteMatte" />
+      <Box s={[2.0, 0.06, 0.4]} at={[4.3, y + 1.9, 6.2]} m="whiteMatte" />
+      <Box s={[2.0, 1.0, 0.06]} at={[4.3, y + 0.45, 6.56]} m="whiteMatte" />
+      <Place p={[5.3, y + 0.45, 6.45]}><TV w={1.1} /></Place>
+      <Place p={[5.25, y, 9.18]} q={2}><Sofa w={2.0} arms="both" /></Place>
+      <Place p={[4.5, y, 7.8]} q={1}><Sofa w={1.6} arms="both" /></Place>
+      <Place p={[5.6, y, 7.85]}><CoffeeTable w={1.0} d={0.6} /></Place>
       <Place p={[0.22, y, 4.8]} q={1}><Radiator w={0.9} /></Place>
-      <Place p={[0.26, y, 6.35]} q={1}><ShoeCabinet w={0.7} h={1.0} d={0.32} /></Place>
+      <On p={[0.24, y + 2.3, 3.4]} q={1}><ACUnit /></On>
+      <SlotPartition x0={4.1} z={9.7} y={y} rows={PARTITION_ROWS} />
 
-      {/* ── dining side of the open space ── */}
-      <Place p={[7.8, y, 4.9]}><DiningTable w={1.6} d={0.9} chairs={6} /></Place>
-      <Place p={[4.53, y, 1.6]} q={1}><SlidingWardrobe w={2.0} h={2.6} doors={2} /></Place>
-      <Place p={[6.2, y, 0.22]}><Radiator w={1.0} /></Place>
-      <Place p={[11.78, y, 1.4]} q={3}><Radiator w={1.0} /></Place>
-      <On p={[8.2, y + 2.35, 0.24]} q={0}><ACUnit /></On>
+      {/* ── small hallway along the front windows → bedroom ── */}
+      <Place p={[4.9, y, 10.78]} q={2}><Radiator w={0.9} /></Place>
+      <Place p={[6.3, y, 10.78]} q={2}><Radiator w={0.9} /></Place>
+      <Place p={[7.25, y, 10.7]} q={2}><ShoeCabinet w={0.7} h={1.0} d={0.32} /></Place>
 
-      {/* ── bedroom (wave wall) ── */}
-      <Wall a={[0, 3.8]} b={[4.2, 3.8]} y={y} h={HGI} t={INT} outer="paint" inner="paint" openings={[op(0.2, 0.85, 0, 2.1)]} />
-      <DoorIn along="x" line={3.8} from={0.2} w={0.85} y={y} kind="pine" swing={-1} />
-      <Wall a={[4.2, 0]} b={[4.2, 3.8]} y={y} h={HGI} t={INT} />
-      <Place p={[2.8, y, 0.33]}><SlidingWardrobe w={2.4} h={2.55} doors={3} /></Place>
-      <Place p={[3.15, y, 2.2]} q={3}><Bed w={1.6} l={2.05} /></Place>
-      <Place p={[3.9, y, 1.15]} q={3}><Nightstand /></Place>
-      <Place p={[3.9, y, 3.3]} q={3}><Nightstand /></Place>
-      <Place p={[0.6, y, 0.4]}><Desk w={0.9} d={0.45} /></Place>
-      <On p={[0.75, y + 2.3, 0.24]} q={0}><ACUnit /></On>
-      <Place p={[1.9, y, 3.52]} q={2}><DisplayCabinet w={1.0} /></Place>
-
-      {/* ── bathroom + WC ── */}
-      <Place p={[11.5, y, 2.95]}><Shower /></Place>
-      <Place p={[11.7, y, 4.25]} q={3}><Toilet /></Place>
-      <Place p={[10.35, y, 2.7]}><Vanity w={0.8} /></Place>
-      <Place p={[11.7, y, 5.6]} q={3}><Toilet /></Place>
-      <Place p={[10.3, y, 6.75]} q={2}><Vanity w={0.5} /></Place>
+      {/* ── bedroom: wave wall + AC + dresser, 3-door wardrobe, double bed, display cabinet ── */}
+      <Wall a={[0, 6.6]} b={[4, 6.6]} y={y} h={HGI} t={INT} outer="stucco" inner="paint" />
+      <Wall a={[4, 6.6]} b={[4, 11]} y={y} h={HGI} t={INT} openings={[op(3.35, 0.85, 0, 2.1)]} />
+      <DoorIn along="z" line={4} from={9.95} w={0.85} y={y} kind="pine" swing={1} />
+      <Place p={[2.1, y, 7.7]}><Bed w={1.6} l={2.05} /></Place>
+      <Place p={[0.95, y, 6.88]}><Nightstand /></Place>
+      <Place p={[3.25, y, 6.88]}><Nightstand /></Place>
+      <Place p={[0.37, y, 8.4]} q={1}><SlidingWardrobe w={2.4} h={2.55} doors={3} /></Place>
+      <Place p={[0.3, y, 10.1]} q={1}><Desk w={0.9} d={0.45} /></Place>
+      <On p={[0.24, y + 2.3, 10.1]} q={1}><ACUnit /></On>
+      <Place p={[3.75, y, 8.3]} q={3}><DisplayCabinet w={1.0} /></Place>
     </group>
   )
 }
@@ -466,11 +451,20 @@ function Courtyard({ cut }: { cut: boolean }) {
           <Box s={[ARM_W + 0.5, 0.09, 0.98]} c={[0, 0, 0]} m="tileRoofRed" />
         </group>
       </CutAway>
-      {/* covered corner in front of the garage: canopy + stone pillar */}
-      <Box s={[4.6, 0.22, 1.65]} at={[0, F - 0.22, 11]} m="paint" />
-      <Box s={[0.32, F - 0.22, 0.32]} at={[4.28, G, 12.3]} m="stone" />
-      <Place p={[2.1, G, 12.5]}><LaundryRack /></Place>
-      <Place p={[3.3, G, 13.6]} q={1}><LaundryRack /></Place>
+      {/* garage annex in the corner of the courtyard: roll-up shutter facing the yard,
+          covered by the slab with the stone pillar at its front corner, outdoor AC beside */}
+      <Box s={[4.6, 0.22, 2.9]} at={[0, F - 0.22, 11]} m="paint" />
+      <Box s={[0.32, F - 0.22, 0.32]} at={[4.28, G, 13.55]} m="stone" />
+      <CutAway normal={[1, 0, 0]} point={[3.6, 1, 12.3]} enabled={cut}>
+        <Wall a={[3.6, 11.125]} b={[3.6, 13.6]} y={G} h={F - 0.22} t={0.2} outer="stone" inner="paint" />
+      </CutAway>
+      <CutAway normal={[0, 0, 1]} point={[1.8, 1, 13.6]} enabled={cut}>
+        <Wall a={[0, 13.6]} b={[3.7, 13.6]} y={G} h={F - 0.22} t={0.2} outer="stone" inner="paint" openings={[op(0.3, 3.0, 0, 2.5)]} />
+        <group position={[0.3, G, 13.6]}><RollUpShutter w={3.0} h={2.5} /></group>
+        <On p={[4.25, 2.3, 13.0]} q={1}><ACOutdoor /></On>
+      </CutAway>
+      <Place p={[5.6, G, 12.6]}><LaundryRack /></Place>
+      <Place p={[7.0, G, 13.4]} q={1}><LaundryRack /></Place>
       {/* wall lamp near the entrance */}
       <Box s={[0.2, 0.2, 0.06]} at={[9.9, 2.6, 11.13]} m="glow" shadow={false} />
     </group>
