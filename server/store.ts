@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 import type { Action } from '../src/chores/actions'
-import { seed } from '../src/chores/seed'
-import { EVERYONE, type ChoreState, type Member } from '../src/chores/types'
-import { db, schema } from './db/client'
+import { seed } from '../src/chores/seed.js'
+import { EVERYONE, type ChoreState, type Member } from '../src/chores/types.js'
+import { db, schema } from './db/client.js'
 
 const { households, members, groups, chores, completions, cleanDays } = schema
 

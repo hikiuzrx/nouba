@@ -1,6 +1,6 @@
-import { addDays, today, weekday } from './dates'
-import { MEMBER_COLORS, splitAreas, uid } from './logic'
-import { EVERYONE, type Chore, type ChoreState, type Member } from './types'
+import { addDays, today, weekday } from './dates.js'
+import { MEMBER_COLORS, splitAreas, uid } from './logic.js'
+import { EVERYONE, type Chore, type ChoreState, type Member } from './types.js'
 
 /** Starter data for a new household: the owner plus a few example chores and a clean day. */
 export function seed(): ChoreState {

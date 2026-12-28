@@ -1,5 +1,5 @@
-import { addDays, daysBetween, parse, weekday } from './dates'
-import { EVERYONE, type Assignment, type Chore, type ChoreState, type Group, type Occurrence, type Repeat } from './types'
+import { addDays, daysBetween, parse, weekday } from './dates.js'
+import { EVERYONE, type Assignment, type Chore, type ChoreState, type Group, type Occurrence, type Repeat } from './types.js'
 
 export function occursOn(repeat: Repeat, start: string, date: string): boolean {
   if (date < start) return false

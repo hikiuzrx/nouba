@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { logger } from 'hono/logger'
 import type { Action } from '../src/chores/actions'
-import { acceptInvite, applyAction, loadState } from './store'
+import { acceptInvite, applyAction, loadState } from './store.js'
 
 /**
  * HQHM API — chores, family, groups and clean days stored in Neon Postgres via Drizzle.
