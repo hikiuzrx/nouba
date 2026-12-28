@@ -332,25 +332,50 @@ function FirstFloor({ cut }: { cut: boolean }) {
 // ─────────────────────────────────────────────────────────────────────────
 // Courtyard & roof
 // ─────────────────────────────────────────────────────────────────────────
+/**
+ * L-shaped yard: the wide courtyard in front of the house (x 0..12, z 11..16.5) plus a
+ * narrower arm (x 0..3.2, z 16.5..23.5) running out to the street gate. The video opens
+ * at the elbow looking down the arm at the gate under its terracotta porch roof, then
+ * pans right across the stone wall to the pillar and the garage shutter.
+ */
 function Courtyard({ cut }: { cut: boolean }) {
-  const H = 3.0
+  const H = 3.2
+  const ARM_W = 3.2
+  const ARM_END = 23.5
+  // porch roof over the gate: ridge parallel to x, hipped toward the yard
+  const slope = 0.42
   return (
     <group>
-      <CutAway normal={[-1, 0, 0]} point={[0, 1, 13.7]} enabled={cut}>
-        <Wall a={[0, 11]} b={[0, 16.5]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+      {/* west wall runs the full length of courtyard + arm */}
+      <CutAway normal={[-1, 0, 0]} point={[0, 1, 17]} enabled={cut}>
+        <Wall a={[0, 11]} b={[0, ARM_END]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+        <Box s={[0.35, 0.08, ARM_END - 11]} at={[-0.175, G + H, 11]} m="paint" />
       </CutAway>
       <CutAway normal={[1, 0, 0]} point={[12, 1, 13.7]} enabled={cut}>
         <Wall a={[12, 11]} b={[12, 16.5]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
       </CutAway>
-      <CutAway normal={[0, 0, 1]} point={[6, 1, 16.5]} enabled={cut}>
-        <Wall a={[0, 16.5]} b={[12, 16.5]} y={G} h={H} t={EXT} outer="stone" inner="stone" openings={[op(0.6, 3.0, 0, 2.3)]} />
-        {/* black double gate with frosted panels */}
-        <Box s={[3.0, 2.3, 0.05]} at={[0.6, G, 16.48]} m="frosted" shadow={false} />
-        {[0.6, 2.1, 3.6].map((x) => <Box key={x} s={[0.07, 2.3, 0.07]} at={[x - 0.035, G, 16.46]} m="blackMetal" />)}
-        {[0.0, 1.0, 2.25].map((h) => <Box key={h} s={[3.0, 0.06, 0.07]} at={[0.6, G + h, 16.46]} m="blackMetal" />)}
-        {/* terracotta tiled roof over the gate (seen at the start of the video) */}
-        <group position={[2.1, 2.75, 16.5]} rotation={[0.42, 0, 0]}>
-          <Box s={[3.8, 0.08, 1.4]} c={[0, 0, 0]} m="tileRoofRed" />
+      {/* courtyard south wall, open where the arm joins */}
+      <CutAway normal={[0, 0, 1]} point={[7.6, 1, 16.5]} enabled={cut}>
+        <Wall a={[ARM_W, 16.5]} b={[12, 16.5]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+      </CutAway>
+      {/* arm: east wall */}
+      <CutAway normal={[1, 0, 0]} point={[ARM_W, 1, 20]} enabled={cut}>
+        <Wall a={[ARM_W, 16.5]} b={[ARM_W, ARM_END]} y={G} h={H} t={EXT} outer="stone" inner="stone" />
+        <Box s={[0.35, 0.08, ARM_END - 16.5]} at={[ARM_W - 0.175, G + H, 16.5]} m="paint" />
+      </CutAway>
+      {/* street gate at the end of the arm, under a tiled porch */}
+      <CutAway normal={[0, 0, 1]} point={[1.6, 1, ARM_END]} enabled={cut}>
+        <Wall a={[0, ARM_END]} b={[ARM_W, ARM_END]} y={G} h={H} t={EXT} outer="stone" inner="stone" openings={[op(0.25, 2.7, 0, 2.4)]} />
+        <Box s={[2.7, 2.4, 0.05]} at={[0.25, G, ARM_END - 0.03]} m="frosted" shadow={false} />
+        {[0.25, 1.6, 2.95].map((x) => <Box key={x} s={[0.07, 2.4, 0.08]} at={[x - 0.035, G, ARM_END - 0.05]} m="blackMetal" />)}
+        {[0.0, 0.55, 2.33].map((h) => <Box key={h} s={[2.7, 0.07, 0.08]} at={[0.25, G + h, ARM_END - 0.05]} m="blackMetal" />)}
+        <Box s={[ARM_W, 0.35, 0.3]} at={[0, G + 2.45, ARM_END - 1.2]} m="roof" />
+        <Box s={[ARM_W, 0.02, 1.2]} at={[0, G + 2.78, ARM_END - 1.2]} m="roof" />
+        <group position={[1.6, G + 3.15, ARM_END - 0.75]} rotation={[-slope, 0, 0]}>
+          <Box s={[ARM_W + 0.5, 0.09, 0.98]} c={[0, 0, 0]} m="tileRoofRed" />
+        </group>
+        <group position={[1.6, G + 3.15, ARM_END + 0.1]} rotation={[slope, 0, 0]}>
+          <Box s={[ARM_W + 0.5, 0.09, 0.98]} c={[0, 0, 0]} m="tileRoofRed" />
         </group>
       </CutAway>
       {/* covered corner in front of the garage: canopy + stone pillar */}

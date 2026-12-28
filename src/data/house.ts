@@ -1,7 +1,8 @@
 /**
  * House data reconstructed from the walkthrough video (IMG_6399.MOV, ~100 s).
  *
- * Route filmed: street gate → L-shaped courtyard (diamond terrazzo, stone-clad walls,
+ * Route filmed: elbow of the L-shaped yard looking down the narrow arm to the street gate →
+ * courtyard (diamond terrazzo, stone-clad walls,
  * garage roll-up shutter under a covered corner with a pillar) → black metal entrance
  * door with glass canopy → granite U-staircase → walnut door to the GROUND-FLOOR flat
  * (open plan: open oak kitchen + mosaic counter, living with grey sofa / TV wall /
@@ -12,7 +13,8 @@
  * bedroom with sliding door to a yellow balcony, bedroom with charcoal accent wall).
  *
  * Plan coordinates are metres: x → east (0..12), z → south toward the street (0..16.5),
- * building footprint x 0..12, z 0..11; courtyard z 11..16.5.
+ * building footprint x 0..12, z 0..11; L-shaped yard = courtyard (x 0..12, z 11..16.5)
+ * plus a narrower arm (x 0..3.2, z 16.5..23.5) leading to the street gate.
  * Dimensions are estimates from the footage — refine them with a tape measure.
  */
 
@@ -69,7 +71,7 @@ const light = (id: string, name = 'Ceiling spots', level = 80): Device => ({
 export const ROOMS: Room[] = [
   // ── Ground floor ────────────────────────────────────────────
   {
-    id: 'courtyard', name: 'Courtyard', floor: 0, areas: [[0, 11, 12, 5.5]], floorMat: 'courtyard', outdoor: true,
+    id: 'courtyard', name: 'Courtyard', floor: 0, areas: [[0, 11, 12, 5.5], [0, 16.5, 3.2, 7]], floorMat: 'courtyard', outdoor: true,
     color: '#b9bcc2', temperature: 14, humidity: 62,
     devices: [
       light('courtyard-light', 'Wall lamp'),
