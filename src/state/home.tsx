@@ -80,11 +80,17 @@ interface HomeContextValue extends HomeState {
 
 const HomeContext = createContext<HomeContextValue | null>(null)
 
+/** `?view=0` / `?view=1` opens a floor directly; anything else shows the exterior. */
+function initialFloorView(): HomeState['floorView'] {
+  const v = new URLSearchParams(window.location.search).get('view')
+  return v === '0' || v === '1' ? Number(v) : 'all'
+}
+
 export function HomeProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, {
     rooms: ROOMS,
     selectedRoomId: null,
-    floorView: 'all',
+    floorView: initialFloorView(),
   })
 
   const value = useMemo<HomeContextValue>(() => {

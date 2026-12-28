@@ -1,16 +1,19 @@
 /**
- * House model derived from the walkthrough video (IMG_6399.MOV).
+ * House data reconstructed from the walkthrough video (IMG_6399.MOV, ~100 s).
  *
- * Observed in the footage:
- *  - Ground level: tiled courtyard (diamond terrazzo pattern), metal entrance door,
- *    terrazzo staircase, living room (sofa + TV + AC), dining / storage room,
- *    bedroom with sliding wardrobe.
- *  - Upper floor: wooden security door, salon with built-in bookshelves, kitchen,
- *    corridor, WC (grey stone tiles), bathroom with glass shower, two bedrooms,
- *    one with a sliding door onto a balcony.
+ * Route filmed: street gate → L-shaped courtyard (diamond terrazzo, stone-clad walls,
+ * garage roll-up shutter under a covered corner with a pillar) → black metal entrance
+ * door with glass canopy → granite U-staircase → walnut door to the GROUND-FLOOR flat
+ * (open plan: open oak kitchen + mosaic counter, living with grey sofa / TV wall /
+ * sliding wardrobe, dining, pillar; bedroom with 3D wave wall, 3-door wardrobe, double
+ * bed, display cabinet) → back up the stairs → walnut door to the FIRST-FLOOR flat
+ * (WC in dark slate, salon with built-in bookshelves + TV niche + dining table, dark
+ * wood kitchen with wall boiler, corridor with windows, bathroom with glass shower,
+ * bedroom with sliding door to a yellow balcony, bedroom with charcoal accent wall).
  *
- * Dimensions are estimates in metres (x = width, z = depth). Adjust them here once
- * real measurements are available — the 3D scene and dashboards read from this file.
+ * Plan coordinates are metres: x → east (0..12), z → south toward the street (0..16.5),
+ * building footprint x 0..12, z 0..11; courtyard z 11..16.5.
+ * Dimensions are estimates from the footage — refine them with a tape measure.
  */
 
 export type DeviceKind = 'light' | 'ac' | 'radiator' | 'tv' | 'lock' | 'shutter' | 'sensor' | 'camera'
@@ -19,24 +22,26 @@ export interface Device {
   id: string
   name: string
   kind: DeviceKind
-  /** on/off (lights, ac, tv, radiator), locked (lock), open (shutter) */
+  /** on/off (lights, ac, tv, radiator), locked (lock), armed (sensor/camera) */
   on: boolean
-  /** 0-100: brightness, shutter position, or target temperature for ac/radiator */
+  /** 0-100: brightness or shutter position; target °C for ac/radiator */
   level?: number
-  /** nominal power draw in watts when on */
   watts: number
 }
+
+/** [x, z, width, depth] in metres */
+export type Area = [number, number, number, number]
+
+export type FloorMat = 'greyTiles' | 'creamTiles' | 'granite' | 'courtyard' | 'slate' | 'bathTiles' | 'roof'
 
 export interface Room {
   id: string
   name: string
   floor: number
-  /** footprint: x/z of the room's min corner, w/d its size (metres) */
-  x: number
-  z: number
-  w: number
-  d: number
+  areas: Area[]
+  floorMat: FloorMat
   outdoor?: boolean
+  /** swatch colour used in the dashboard list */
   color: string
   temperature: number
   humidity: number
@@ -46,12 +51,14 @@ export interface Room {
 export interface Floor {
   level: number
   name: string
+  /** finished floor level (m) */
   elevation: number
+  /** clear storey height (m) */
   height: number
 }
 
 export const FLOORS: Floor[] = [
-  { level: 0, name: 'Ground floor', elevation: 0, height: 3 },
+  { level: 0, name: 'Ground floor', elevation: 0, height: 3.0 },
   { level: 1, name: 'First floor', elevation: 3.2, height: 2.9 },
 ]
 
@@ -62,24 +69,42 @@ const light = (id: string, name = 'Ceiling spots', level = 80): Device => ({
 export const ROOMS: Room[] = [
   // ── Ground floor ────────────────────────────────────────────
   {
-    id: 'courtyard', name: 'Courtyard', floor: 0, x: 0, z: 10, w: 12, d: 5, outdoor: true,
+    id: 'courtyard', name: 'Courtyard', floor: 0, areas: [[0, 11, 12, 5.5]], floorMat: 'courtyard', outdoor: true,
     color: '#b9bcc2', temperature: 14, humidity: 62,
     devices: [
       light('courtyard-light', 'Wall lamp'),
       { id: 'courtyard-cam', name: 'Gate camera', kind: 'camera', on: true, watts: 6 },
-      { id: 'gate-lock', name: 'Entrance gate', kind: 'lock', on: true, watts: 2 },
+      { id: 'gate-lock', name: 'Street gate', kind: 'lock', on: true, watts: 2 },
     ],
   },
   {
-    id: 'stairs', name: 'Entrance & stairs', floor: 0, x: 9, z: 6, w: 3, d: 4,
+    id: 'garage', name: 'Garage', floor: 0, areas: [[0, 7, 4, 4]], floorMat: 'roof',
+    color: '#8d9096', temperature: 15, humidity: 58,
+    devices: [
+      light('garage-light', 'Strip light', 100),
+      { id: 'garage-door', name: 'Roll-up shutter', kind: 'shutter', on: true, level: 0, watts: 0 },
+    ],
+  },
+  {
+    id: 'stairs', name: 'Entrance & stairs', floor: 0, areas: [[9, 7, 3, 4]], floorMat: 'granite',
     color: '#9aa0a8', temperature: 17, humidity: 55,
     devices: [
       light('stairs-light', 'Stair light'),
+      { id: 'entrance-lock', name: 'Entrance door', kind: 'lock', on: true, watts: 2 },
       { id: 'stairs-motion', name: 'Motion sensor', kind: 'sensor', on: true, watts: 1 },
     ],
   },
   {
-    id: 'living', name: 'Living room', floor: 0, x: 0, z: 4, w: 6, d: 6,
+    id: 'kitchen-g', name: 'Open kitchen & entry', floor: 0, areas: [[4, 7, 5, 4]], floorMat: 'greyTiles',
+    color: '#d6cfc4', temperature: 20, humidity: 52,
+    devices: [
+      light('kitchen-g-light'),
+      { id: 'flat-g-lock', name: 'Flat door', kind: 'lock', on: true, watts: 2 },
+      { id: 'kitchen-g-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1100 },
+    ],
+  },
+  {
+    id: 'living', name: 'Living room', floor: 0, areas: [[0, 3.6, 4.5, 3.4], [4.5, 4.5, 1.5, 2.5]], floorMat: 'greyTiles',
     color: '#d9d4cc', temperature: 21, humidity: 45,
     devices: [
       light('living-light'),
@@ -90,91 +115,105 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'dining', name: 'Dining & storage', floor: 0, x: 6, z: 0, w: 6, d: 6,
-    color: '#cfd6d8', temperature: 19, humidity: 48,
+    id: 'dining', name: 'Dining area', floor: 0, areas: [[4.5, 0, 7.5, 4.5], [6, 4.5, 3.5, 2.5]], floorMat: 'greyTiles',
+    color: '#cfd6d8', temperature: 20, humidity: 47,
     devices: [
       light('dining-light'),
       { id: 'dining-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1200 },
+      { id: 'dining-rad', name: 'Radiator', kind: 'radiator', on: true, level: 21, watts: 800 },
     ],
   },
   {
-    id: 'bedroom-g', name: 'Guest bedroom', floor: 0, x: 0, z: 0, w: 6, d: 4,
-    color: '#e2dcd2', temperature: 20, humidity: 47,
+    id: 'bath-g', name: 'Bathroom', floor: 0, areas: [[9.5, 4.5, 2.5, 2.5]], floorMat: 'bathTiles',
+    color: '#8c9096', temperature: 21, humidity: 66,
+    devices: [light('bath-g-light', 'Light', 100)],
+  },
+  {
+    id: 'bedroom-g', name: 'Bedroom (wave wall)', floor: 0, areas: [[0, 0, 4.5, 3.6]], floorMat: 'greyTiles',
+    color: '#e2dcd2', temperature: 20, humidity: 46,
     devices: [
       light('bedroom-g-light'),
       { id: 'bedroom-g-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 23, watts: 1100 },
     ],
   },
-  {
-    id: 'hall-g', name: 'Hallway', floor: 0, x: 6, z: 6, w: 3, d: 4,
-    color: '#c8c8c8', temperature: 19, humidity: 50,
-    devices: [light('hall-g-light')],
-  },
 
   // ── First floor ─────────────────────────────────────────────
   {
-    id: 'landing', name: 'Landing & entry', floor: 1, x: 9, z: 6, w: 3, d: 4,
-    color: '#9aa0a8', temperature: 18, humidity: 52,
+    id: 'landing', name: 'Landing', floor: 1, areas: [[9, 10, 3, 1]], floorMat: 'granite',
+    color: '#9aa0a8', temperature: 17, humidity: 53,
     devices: [
       light('landing-light'),
-      { id: 'front-door', name: 'Security door', kind: 'lock', on: true, watts: 2 },
+      { id: 'flat-f-lock', name: 'Flat door', kind: 'lock', on: true, watts: 2 },
     ],
   },
   {
-    id: 'salon', name: 'Salon & library', floor: 1, x: 0, z: 5, w: 6, d: 5,
+    id: 'entry-f', name: 'Entry hall', floor: 1, areas: [[7, 8.4, 2, 2.6]], floorMat: 'creamTiles',
+    color: '#c8c8c8', temperature: 19, humidity: 50,
+    devices: [light('entry-f-light')],
+  },
+  {
+    id: 'wc', name: 'WC', floor: 1, areas: [[7, 7, 2, 1.4]], floorMat: 'slate',
+    color: '#5f6165', temperature: 19, humidity: 60,
+    devices: [light('wc-light', 'Light', 100)],
+  },
+  {
+    id: 'salon', name: 'Salon & dining', floor: 1, areas: [[0, 4.7, 7, 6.3]], floorMat: 'creamTiles',
     color: '#ddd6ca', temperature: 21, humidity: 44,
     devices: [
       light('salon-light'),
       light('salon-shelf', 'Shelf LEDs', 50),
       { id: 'salon-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1200 },
+      { id: 'salon-tv', name: 'TV', kind: 'tv', on: false, watts: 90 },
+      { id: 'salon-rad', name: 'Radiator', kind: 'radiator', on: true, level: 21, watts: 800 },
     ],
   },
   {
-    id: 'kitchen', name: 'Kitchen', floor: 1, x: 6, z: 6, w: 3, d: 4,
+    id: 'kitchen-f', name: 'Kitchen', floor: 1, areas: [[7, 4.7, 3.5, 2.3]], floorMat: 'creamTiles',
     color: '#d6cfc4', temperature: 22, humidity: 55,
     devices: [
-      light('kitchen-light'),
-      { id: 'kitchen-smoke', name: 'Smoke / gas sensor', kind: 'sensor', on: true, watts: 1 },
+      light('kitchen-f-light'),
+      { id: 'kitchen-gas', name: 'Gas / smoke sensor', kind: 'sensor', on: true, watts: 1 },
     ],
   },
   {
-    id: 'corridor', name: 'Corridor', floor: 1, x: 6, z: 3, w: 2, d: 3,
+    id: 'corridor', name: 'Corridor', floor: 1, areas: [[10.5, 3.5, 1.5, 3.5], [4.5, 3.5, 6, 1.2]], floorMat: 'creamTiles',
     color: '#c8c8c8', temperature: 20, humidity: 50,
-    devices: [light('corridor-light')],
-  },
-  {
-    id: 'wc', name: 'WC', floor: 1, x: 8, z: 3, w: 2, d: 3,
-    color: '#7d8188', temperature: 19, humidity: 60,
-    devices: [light('wc-light', 'Light', 100)],
-  },
-  {
-    id: 'bathroom', name: 'Bathroom', floor: 1, x: 10, z: 3, w: 2, d: 3,
-    color: '#8c9096', temperature: 22, humidity: 68,
     devices: [
-      light('bathroom-light', 'Light', 100),
-      { id: 'bathroom-rad', name: 'Towel radiator', kind: 'radiator', on: false, level: 24, watts: 500 },
+      light('corridor-light'),
+      { id: 'corridor-rad', name: 'Radiator', kind: 'radiator', on: false, level: 20, watts: 700 },
     ],
   },
   {
-    id: 'bedroom-1', name: 'Master bedroom', floor: 1, x: 0, z: 0, w: 6, d: 5,
+    id: 'bathroom', name: 'Bathroom', floor: 1, areas: [[8.2, 0, 3.8, 3.5]], floorMat: 'bathTiles',
+    color: '#8c9096', temperature: 22, humidity: 68,
+    devices: [light('bathroom-light', 'Light', 100)],
+  },
+  {
+    id: 'bedroom-1', name: 'Bedroom (balcony)', floor: 1, areas: [[0, 0, 4.5, 4.7]], floorMat: 'creamTiles',
     color: '#e2dcd2', temperature: 20, humidity: 46,
     devices: [
       light('bedroom-1-light'),
-      { id: 'bedroom-1-ac', name: 'Air conditioner', kind: 'ac', on: false, level: 22, watts: 1100 },
+      light('bedroom-1-wall', 'Wall lamps', 40),
       { id: 'bedroom-1-shutter', name: 'Balcony shutter', kind: 'shutter', on: true, level: 100, watts: 0 },
     ],
   },
   {
-    id: 'bedroom-2', name: 'Bedroom 2', floor: 1, x: 6, z: 0, w: 6, d: 3,
-    color: '#e6e0d6', temperature: 20, humidity: 47,
+    id: 'bedroom-2', name: 'Bedroom (charcoal wall)', floor: 1, areas: [[4.5, 0, 3.7, 3.5]], floorMat: 'creamTiles',
+    color: '#4a4d52', temperature: 20, humidity: 47,
     devices: [
       light('bedroom-2-light'),
       { id: 'bedroom-2-rad', name: 'Radiator', kind: 'radiator', on: true, level: 20, watts: 800 },
     ],
   },
   {
-    id: 'balcony', name: 'Balcony', floor: 1, x: 0, z: -2, w: 6, d: 2, outdoor: true,
-    color: '#b9bcc2', temperature: 13, humidity: 63,
+    id: 'balcony', name: 'Balcony', floor: 1, areas: [[0, -1.5, 4.5, 1.5]], floorMat: 'creamTiles', outdoor: true,
+    color: '#e9d9a6', temperature: 13, humidity: 63,
     devices: [light('balcony-light', 'Wall lamp')],
   },
 ]
+
+/** Centre of a room's largest area — used for labels, markers and ceiling lights. */
+export function roomCentre(r: Room): [number, number] {
+  const a = [...r.areas].sort((p, q) => q[2] * q[3] - p[2] * p[3])[0]
+  return [a[0] + a[2] / 2, a[1] + a[3] / 2]
+}

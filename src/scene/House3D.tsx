@@ -1,15 +1,11 @@
-import { Canvas, type ThreeEvent } from '@react-three/fiber'
-import { ContactShadows, Html, OrbitControls } from '@react-three/drei'
-import { useMemo, useState } from 'react'
-import { Color } from 'three'
-import { FLOORS, type Device, type Room } from '../data/house'
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber'
+import { Html, OrbitControls } from '@react-three/drei'
+import { useEffect, useState } from 'react'
+import type { Vector3 } from 'three'
+import { FLOORS, roomCentre, type Device, type Room } from '../data/house'
 import { useHome } from '../state/home'
-
-const WALL = 0.12
-const WALL_HEIGHT = 1.4 // cutaway height so rooms stay readable from above
-const SLAB = 0.18
-const EXPLODE_GAP = 2.2 // extra spacing between floors in "all floors" view
-const WARM = new Color('#ffd27a')
+import { HouseModel } from './HouseModel'
+import { Box } from './primitives'
 
 const DEVICE_COLORS: Record<Device['kind'], string> = {
   light: '#ffc94d',
@@ -22,48 +18,87 @@ const DEVICE_COLORS: Record<Device['kind'], string> = {
   camera: '#f45b8c',
 }
 
-function floorY(level: number, exploded: boolean) {
-  const f = FLOORS[level]
-  return f.elevation + (exploded ? level * EXPLODE_GAP : 0)
+/** Site is x 0..12, z -1.5..16.5 — centre it on the origin. */
+const OFFSET: [number, number, number] = [-6, 0, -7.5]
+
+function RoomFloor({ room, interactive }: { room: Room; interactive: boolean }) {
+  const { dispatch, selectedRoomId } = useHome()
+  const [hovered, setHovered] = useState(false)
+  const y = FLOORS[room.floor].elevation
+  const selected = selectedRoomId === room.id
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (!interactive) return
+    e.stopPropagation()
+    dispatch({ type: 'select', roomId: selected ? null : room.id })
+  }
+  return (
+    <group
+      onClick={onClick}
+      onPointerOver={(e) => {
+        if (!interactive) return
+        e.stopPropagation()
+        setHovered(true)
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        setHovered(false)
+        document.body.style.cursor = ''
+      }}
+    >
+      {room.areas.map(([x, z, w, d], i) => (
+        <group key={i}>
+          <Box s={[w, 0.2, d]} at={[x, y - 0.2, z]} m={room.floorMat} />
+          {(selected || hovered) && (
+            <mesh position={[x + w / 2, y + 0.015, z + d / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[w, d]} />
+              <meshBasicMaterial color="#4f7cff" transparent opacity={selected ? 0.28 : 0.14} depthWrite={false} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
+  )
 }
 
-function Walls({ room, height }: { room: Room; height: number }) {
-  const { w, d } = room
-  const mat = <meshStandardMaterial color="#f4f2ee" roughness={0.9} />
+/** Ceiling light that follows the room's light devices. */
+function RoomLight({ room }: { room: Room }) {
+  const lights = room.devices.filter((d) => d.kind === 'light' && d.on)
+  if (!lights.length) return null
+  const level = Math.max(...lights.map((l) => l.level ?? 100)) / 100
+  const [cx, cz] = roomCentre(room)
+  const y = FLOORS[room.floor].elevation + (room.outdoor ? 2.4 : 2.6)
   return (
-    <group>
-      <mesh position={[w / 2, height / 2, WALL / 2]} castShadow receiveShadow>
-        <boxGeometry args={[w, height, WALL]} />
-        {mat}
-      </mesh>
-      <mesh position={[w / 2, height / 2, d - WALL / 2]} castShadow receiveShadow>
-        <boxGeometry args={[w, height, WALL]} />
-        {mat}
-      </mesh>
-      <mesh position={[WALL / 2, height / 2, d / 2]} castShadow receiveShadow>
-        <boxGeometry args={[WALL, height, d]} />
-        {mat}
-      </mesh>
-      <mesh position={[w - WALL / 2, height / 2, d / 2]} castShadow receiveShadow>
-        <boxGeometry args={[WALL, height, d]} />
-        {mat}
+    <group position={[cx, y, cz]}>
+      <pointLight color="#ffd9a0" intensity={14 * level} distance={9} decay={2} />
+      <mesh>
+        <cylinderGeometry args={[0.09, 0.09, 0.02, 16]} />
+        <meshStandardMaterial color="#fff3cf" emissive="#ffd27a" emissiveIntensity={3 * level} />
       </mesh>
     </group>
   )
 }
 
-function Stairs({ room, rise }: { room: Room; rise: number }) {
-  const steps = 16
-  const run = (room.d - 0.4) / steps
-  const width = room.w * 0.45
+function DeviceMarkers({ room }: { room: Room }) {
+  const { dispatch } = useHome()
+  const [cx, cz] = roomCentre(room)
+  const y = FLOORS[room.floor].elevation + 2.35
+  const n = room.devices.length
   return (
-    <group position={[room.w - width / 2 - 0.15, 0, 0.2]}>
-      {Array.from({ length: steps }, (_, i) => {
-        const h = ((i + 1) * rise) / steps
+    <group>
+      {room.devices.map((d, i) => {
+        const on = d.kind === 'shutter' ? (d.level ?? 0) > 0 : d.on
+        const color = DEVICE_COLORS[d.kind]
         return (
-          <mesh key={i} position={[0, h / 2, room.d - 0.4 - (i + 0.5) * run]} castShadow receiveShadow>
-            <boxGeometry args={[width, h, run]} />
-            <meshStandardMaterial color="#8e9299" roughness={0.6} />
+          <mesh
+            key={d.id}
+            position={[cx + (i - (n - 1) / 2) * 0.38, y, cz + 0.6]}
+            onClick={(e) => {
+              e.stopPropagation()
+              dispatch({ type: 'toggle', deviceId: d.id })
+            }}
+          >
+            <sphereGeometry args={[0.11, 20, 20]} />
+            <meshStandardMaterial color={on ? color : '#5b6068'} emissive={on ? color : '#000'} emissiveIntensity={on ? 1.6 : 0} />
           </mesh>
         )
       })}
@@ -71,139 +106,97 @@ function Stairs({ room, rise }: { room: Room; rise: number }) {
   )
 }
 
-function DeviceMarker({ device, position }: { device: Device; position: [number, number, number] }) {
-  const { dispatch } = useHome()
-  const color = DEVICE_COLORS[device.kind]
+function RoomTag({ room }: { room: Room }) {
+  const { dispatch, selectedRoomId } = useHome()
+  const [cx, cz] = roomCentre(room)
+  const y = FLOORS[room.floor].elevation + 2.9
+  const selected = selectedRoomId === room.id
   return (
-    <mesh
-      position={position}
-      onClick={(e) => {
-        e.stopPropagation()
-        dispatch({ type: 'toggle', deviceId: device.id })
-      }}
-    >
-      <sphereGeometry args={[0.16, 20, 20]} />
-      <meshStandardMaterial
-        color={device.on ? color : '#5b6068'}
-        emissive={device.on ? color : '#000'}
-        emissiveIntensity={device.on ? 1.4 : 0}
-      />
-    </mesh>
+    <Html position={[cx, y, cz]} center distanceFactor={14} zIndexRange={[10, 0]}>
+      <div className={`room-tag${selected ? ' is-selected' : ''}`} onClick={() => dispatch({ type: 'select', roomId: room.id })}>
+        <span>{room.name}</span>
+        <small>{room.temperature}°</small>
+      </div>
+    </Html>
   )
 }
 
-function RoomMesh({ room, exploded }: { room: Room; exploded: boolean }) {
-  const { dispatch, selectedRoomId } = useHome()
-  const [hovered, setHovered] = useState(false)
-  const selected = selectedRoomId === room.id
-  const y = floorY(room.floor, exploded)
+/** Camera presets per view; applied whenever the view changes. */
+const VIEWS: Record<string, { pos: [number, number, number]; target: [number, number, number] }> = {
+  all: { pos: [15, 13, 21], target: [0, 3, 0] },
+  '0': { pos: [5, 22, 13], target: [0.5, 0, -2.5] },
+  '1': { pos: [5, 25, 12.5], target: [0.5, 3.2, -3] },
+}
 
-  const lightLevel = useMemo(() => {
-    const lights = room.devices.filter((d) => d.kind === 'light' && d.on)
-    return lights.length ? Math.max(...lights.map((l) => l.level ?? 100)) / 100 : 0
-  }, [room.devices])
-
-  const floorColor = useMemo(() => {
-    const c = new Color(room.color)
-    if (lightLevel > 0) c.lerp(WARM, 0.35 * lightLevel)
-    if (selected) c.lerp(new Color('#4f7cff'), 0.35)
-    else if (hovered) c.lerp(new Color('#4f7cff'), 0.15)
-    return c
-  }, [room.color, lightLevel, selected, hovered])
-
-  const onClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation()
-    dispatch({ type: 'select', roomId: selected ? null : room.id })
-  }
-
-  // lay device markers out along the room's centre line
-  const markers = room.devices.map((d, i) => {
-    const t = (i + 1) / (room.devices.length + 1)
-    return { d, pos: [room.w * t, 0.5, room.d * 0.5] as [number, number, number] }
-  })
-
-  return (
-    <group position={[room.x, y, room.z]}>
-      <mesh
-        position={[room.w / 2, -SLAB / 2, room.d / 2]}
-        receiveShadow
-        onClick={onClick}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          setHovered(true)
-          document.body.style.cursor = 'pointer'
-        }}
-        onPointerOut={() => {
-          setHovered(false)
-          document.body.style.cursor = ''
-        }}
-      >
-        <boxGeometry args={[room.w, SLAB, room.d]} />
-        <meshStandardMaterial
-          color={floorColor}
-          emissive={WARM}
-          emissiveIntensity={lightLevel * 0.25}
-          roughness={0.8}
-        />
-      </mesh>
-
-      {room.outdoor ? (
-        <Walls room={room} height={0.5} />
-      ) : (
-        <Walls room={room} height={WALL_HEIGHT} />
-      )}
-
-      {room.id === 'stairs' && <Stairs room={room} rise={FLOORS[1].elevation} />}
-
-      {markers.map(({ d, pos }) => (
-        <DeviceMarker key={d.id} device={d} position={pos} />
-      ))}
-
-      <Html position={[room.w / 2, WALL_HEIGHT + 0.35, room.d / 2]} center distanceFactor={14} zIndexRange={[10, 0]}>
-        <div className={`room-tag${selected ? ' is-selected' : ''}`} onClick={() => dispatch({ type: 'select', roomId: room.id })}>
-          <span>{room.name}</span>
-          <small>{room.temperature}°</small>
-        </div>
-      </Html>
-    </group>
-  )
+function CameraRig({ view }: { view: string }) {
+  const camera = useThree((s) => s.camera)
+  const controls = useThree((s) => s.controls) as unknown as { target: Vector3; update: () => void } | null
+  useEffect(() => {
+    const v = VIEWS[view]
+    camera.position.set(...v.pos)
+    if (controls) {
+      controls.target.set(...v.target)
+      controls.update()
+    } else {
+      camera.lookAt(...v.target)
+    }
+  }, [view, camera, controls])
+  return null
 }
 
 export function House3D() {
   const { rooms, floorView, dispatch } = useHome()
-  const exploded = floorView === 'all'
-  const visible = rooms.filter((r) => floorView === 'all' || r.floor === floorView)
+  const exterior = floorView === 'all'
+  const level = exterior ? 1 : floorView
+  const showFirst = exterior || level >= 1
+  const floorRooms = rooms.filter((r) => r.floor <= level)
+  const activeRooms = exterior ? [] : rooms.filter((r) => r.floor === level)
 
   return (
     <Canvas
       shadows
-      camera={{ position: [22, 20, 26], fov: 40 }}
+      dpr={[1, 2]}
+      camera={{ position: VIEWS.all.pos, fov: 38, near: 0.1, far: 300 }}
       onPointerMissed={() => dispatch({ type: 'select', roomId: null })}
     >
       <color attach="background" args={['#0f1218']} />
-      <ambientLight intensity={0.55} />
+      <fog attach="fog" args={['#0f1218', 60, 140]} />
+      <hemisphereLight args={['#dfe9ff', '#3a3630', exterior ? 1.1 : 0.9]} />
       <directionalLight
-        position={[15, 25, 10]}
-        intensity={1.6}
+        position={[18, 30, 22]}
+        intensity={exterior ? 2.4 : 1.6}
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
+        shadow-bias={-0.0004}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
       />
-      <hemisphereLight args={['#bcd3ff', '#1a1d24', 0.4]} />
 
-      {/* centre the 12 × 17 m plot on the origin */}
-      <group position={[-6, 0, -6.5]}>
-        {visible.map((room) => (
-          <RoomMesh key={room.id} room={room} exploded={exploded} />
+      <group position={OFFSET}>
+        <HouseModel showFirst={showFirst} showRoof={exterior} cut={!exterior} />
+        {floorRooms.map((r) => (
+          <RoomFloor key={r.id} room={r} interactive={!exterior && r.floor === level} />
         ))}
+        {floorRooms.map((r) => <RoomLight key={r.id} room={r} />)}
+        {activeRooms.map((r) => <DeviceMarkers key={r.id} room={r} />)}
+        {activeRooms.map((r) => <RoomTag key={r.id} room={r} />)}
       </group>
 
-      <ContactShadows position={[0, -0.2, 0]} opacity={0.5} scale={40} blur={2.4} far={12} />
-      <gridHelper args={[60, 60, '#232833', '#1a1e27']} position={[0, -0.19, 0]} />
-      <OrbitControls makeDefault target={[0, floorView === 'all' ? 3 : floorY(floorView, false), 0]} maxPolarAngle={Math.PI / 2.1} />
+      <CameraRig view={String(floorView)} />
+      <ambientLight intensity={exterior ? 0.15 : 0.45} />
+      {/* street / ground */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.21, 0]} receiveShadow>
+        <planeGeometry args={[200, 200]} />
+        <meshStandardMaterial color="#20242c" roughness={1} />
+      </mesh>
+      <OrbitControls
+        makeDefault
+        maxPolarAngle={Math.PI / 2.08}
+        minDistance={6}
+        maxDistance={70}
+      />
     </Canvas>
   )
 }

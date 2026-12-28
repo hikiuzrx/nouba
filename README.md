@@ -30,9 +30,14 @@ npm run build
 
 ```
 src/
-  data/house.ts          # floors, rooms (footprints in metres) and devices — single source of truth
+  data/house.ts          # rooms (floor areas in metres), floor materials, devices; route notes from the video
   state/home.tsx         # reducer store: device toggles/levels, scenes (Home/Away/Night), selection, stats
-  scene/House3D.tsx      # R3F scene: cut-away rooms, stairs, device markers, click-to-select
+  scene/
+    House3D.tsx          # canvas, Exterior / Ground / First views, dollhouse cut-away, lights, markers, labels
+    HouseModel.tsx       # the architecture: walls with door/window openings, granite U-stair, facade, courtyard, furniture
+    furniture.tsx        # sofas, beds, kitchens, wardrobes, bathroom fixtures, doors, windows, roll-up shutter…
+    primitives.tsx       # Box (world-scaled UVs), Wall (splits around openings), CutAway
+    materials.ts / textures.ts  # procedural materials: courtyard terrazzo, granite, stone cladding, slate, wave panel, woods
   components/
     Dashboard.tsx        # side panel: scenes, Overview (KPIs, power meter, rooms) and Room tabs, floor switcher
     DeviceRow.tsx        # per-device card: Base UI Switch + Slider
@@ -40,7 +45,7 @@ src/
 
 ## Editing the house
 
-Room sizes in `src/data/house.ts` are **estimates** taken from the video. Replace `x / z / w / d` (metres) with real measurements and the 3D model updates automatically. To add a device, add an entry to the room's `devices` array.
+The layout was read from a 1 fps pass over the walkthrough video; sizes are **estimates**. Room floor areas live in `src/data/house.ts`, walls/openings/furniture in `src/scene/HouseModel.tsx` (same metre grid: x 0..12 east, z 0..11 building, 11..16.5 courtyard). Open a view directly with `?view=0` (ground) or `?view=1` (first floor).
 
 ## Next steps
 

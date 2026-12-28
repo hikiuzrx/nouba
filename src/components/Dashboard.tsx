@@ -141,7 +141,7 @@ export function FloorSwitcher() {
         dispatch({ type: 'floorView', value: next === 'all' ? 'all' : Number(next) })
       }}
     >
-      <Toggle className="floor-btn" value="all">All floors</Toggle>
+      <Toggle className="floor-btn" value="all">Exterior</Toggle>
       {FLOORS.map((f) => (
         <Toggle key={f.level} className="floor-btn" value={String(f.level)}>{f.name}</Toggle>
       ))}
