@@ -129,5 +129,8 @@ export async function applyAction(hh: string, a: Action): Promise<void> {
     case 'activity/log':
       await db.insert(activities).values({ ...a.activity, householdId: hh }).onConflictDoNothing()
       return
+    case 'activity/remove':
+      await db.delete(activities).where(and(eq(activities.householdId, hh), eq(activities.id, a.id)))
+      return
   }
 }

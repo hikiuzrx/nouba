@@ -86,6 +86,8 @@ function reducer(s: ChoreState, a: Action): ChoreState {
       return { ...s, cleanDays: s.cleanDays.filter((d) => d.id !== a.id) }
     case 'activity/log':
       return { ...s, activities: [a.activity, ...s.activities.filter((x) => x.id !== a.activity.id)].slice(0, 500) }
+    case 'activity/remove':
+      return { ...s, activities: s.activities.filter((x) => x.id !== a.id) }
   }
 }
 

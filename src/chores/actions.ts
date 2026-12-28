@@ -17,6 +17,7 @@ export type Action =
   | { type: 'clean/toggleTask'; dayId: string; index: number }
   | { type: 'clean/remove'; id: string }
   | { type: 'activity/log'; activity: Activity }
+  | { type: 'activity/remove'; id: string }
   | { type: 'hydrate'; state: Omit<ChoreStateLike, 'meId'> }
 
 type ChoreStateLike = import('./types').ChoreState
