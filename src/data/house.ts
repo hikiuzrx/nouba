@@ -3,16 +3,16 @@
  * video (IMG_6399.MOV).
  *
  * Plan coordinates in metres: x → east (right on the sketch), z → south (down).
- *  - Main block x 0..12, z 0..6.8 against the neighbour walls (north + west), with an
+ *  - Main block x 0..11.1, z 0..6.8 against the neighbour walls (north + west), with an
  *    open-air "sun patio" light well in its north-west corner (x 0..4.2, z 0..1.35).
  *  - Bedroom wing x 0..5.3, z 6.8..11.5.
- *  - Stair hall x 9..12, z 2.3..6.8, entered from the yard on its south face.
- *  - South block x 0..10.4, z 11.5..14.6: the garage (x 0..4.5, shutter facing east) and an
- *    open covered area in front of it (x 4.5..10.4) under the first floor, with a pillar.
- *  - Yard (IMG_6400.MOV): x 5.3..10.4, z 6.8..11.5 between the wing and the east boundary
- *    wall; its north front holds one ground-floor window and the entrance door (one big
+ *  - Stair hall x 8.1..11.1, z 2.3..6.8, entered from the yard's north-east corner.
+ *  - South block x 0..9.3, z 11.5..14.6: the garage (x 0..4.5, shutter facing east) and an
+ *    open covered area in front of it (x 4.5..9.3) under the first floor, with a pillar.
+ *  - Yard (IMG_6400.MOV): x 5.3..9.3, z 6.8..11.5 between the wing and the east boundary
+ *    wall; its long side is the bedroom wing's front (4.7 m). Its north front holds one ground-floor window and the entrance door (one big
  *    window above), its south front one first-floor window. It meets the covered area,
- *    from which the narrower passage runs east (x 10.4..17.4) to the street gate (the L).
+ *    from which the narrower passage runs east (x 9.3..16.3) to the street gate (the L).
  *
  * Ground-floor flat (sketch): door on the stair-hall wall; fridge in the corner and the shoe
  * shelf by the door; freezer + modem shelf against the bathroom wall, which only sticks out
@@ -80,7 +80,7 @@ export const ROOMS: Room[] = [
     id: 'courtyard', name: 'Yard, covered area & passage', floor: 0, outdoor: true, floorMat: 'courtyard',
     // yard between the bedroom wing and the east boundary wall · covered area in front of the
     // garage under the first floor · narrow passage running east to the street gate
-    areas: [[5.3, 6.8, 5.1, 4.7], [4.9, 6.8, 0.4, 1.8], [4.5, 11.5, 5.9, 3.1], [10.4, 11.5, 7, 3.1]],
+    areas: [[5.3, 6.8, 4.0, 4.7], [4.9, 6.8, 0.4, 1.8], [4.5, 11.5, 4.8, 3.1], [9.3, 11.5, 7, 3.1]],
     color: '#b9bcc2', temperature: 14, humidity: 62,
     devices: [
       light('courtyard-light', 'Covered-area lamp'),
@@ -97,7 +97,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'stairs', name: 'Entrance & stairs', floor: 0, areas: [[9, 2.3, 3, 4.5]], floorMat: 'granite',
+    id: 'stairs', name: 'Entrance & stairs', floor: 0, areas: [[8.1, 2.3, 3, 4.5]], floorMat: 'granite',
     color: '#9aa0a8', temperature: 17, humidity: 55,
     devices: [
       light('stairs-light', 'Stair light'),
@@ -121,7 +121,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'entry-g', name: 'Entry & open space', floor: 0, areas: [[4.2, 0, 1.9, 2.3], [4.2, 2.3, 4.8, 4.5]], floorMat: 'greyTiles',
+    id: 'entry-g', name: 'Entry & open space', floor: 0, areas: [[4.2, 0, 1.9, 2.3], [4.2, 2.3, 3.9, 4.5]], floorMat: 'greyTiles',
     color: '#c8c8c8', temperature: 19, humidity: 50,
     devices: [
       light('entry-g-light'),
@@ -157,7 +157,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'bath-g', name: 'Bathroom & WC', floor: 0, areas: [[6.1, 0, 5.9, 2.3]], floorMat: 'bathTiles',
+    id: 'bath-g', name: 'Bathroom & WC', floor: 0, areas: [[6.1, 0, 5.0, 2.3]], floorMat: 'bathTiles',
     color: '#8c9096', temperature: 21, humidity: 66,
     devices: [light('bath-g-light', 'Light', 100)],
   },
@@ -173,7 +173,7 @@ export const ROOMS: Room[] = [
 
   // ── First floor (same footprint; layout from the video) ─────
   {
-    id: 'landing', name: 'Landing', floor: 1, areas: [[9, 5.4, 3, 1.4]], floorMat: 'granite',
+    id: 'landing', name: 'Landing', floor: 1, areas: [[8.1, 5.4, 3, 1.4]], floorMat: 'granite',
     color: '#9aa0a8', temperature: 17, humidity: 53,
     devices: [
       light('landing-light'),
@@ -181,17 +181,17 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'entry-f', name: 'Entry hall', floor: 1, areas: [[7.3, 3.7, 1.7, 3.1], [8.3, 2.3, 0.7, 1.4]], floorMat: 'creamTiles',
+    id: 'entry-f', name: 'Entry hall', floor: 1, areas: [[6.4, 3.7, 1.7, 3.1], [7.3, 2.3, 0.8, 1.4]], floorMat: 'creamTiles',
     color: '#c8c8c8', temperature: 19, humidity: 50,
     devices: [light('entry-f-light')],
   },
   {
-    id: 'wc', name: 'WC', floor: 1, areas: [[7.3, 2.3, 1.0, 1.4]], floorMat: 'slate',
+    id: 'wc', name: 'WC', floor: 1, areas: [[6.4, 2.3, 0.9, 1.4]], floorMat: 'slate',
     color: '#5f6165', temperature: 19, humidity: 60,
     devices: [light('wc-light', 'Light', 100)],
   },
   {
-    id: 'salon', name: 'Salon & dining', floor: 1, areas: [[0, 1.35, 4.2, 5.45], [4.2, 2.8, 3.1, 4.0]], floorMat: 'creamTiles',
+    id: 'salon', name: 'Salon & dining', floor: 1, areas: [[0, 1.35, 4.2, 5.45], [4.2, 2.8, 2.2, 4.0]], floorMat: 'creamTiles',
     color: '#ddd6ca', temperature: 21, humidity: 44,
     devices: [
       light('salon-light'),
@@ -202,7 +202,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'kitchen-f', name: 'Kitchen', floor: 1, areas: [[4.2, 0, 3.1, 2.8]], floorMat: 'creamTiles',
+    id: 'kitchen-f', name: 'Kitchen', floor: 1, areas: [[4.2, 0, 2.2, 2.8]], floorMat: 'creamTiles',
     color: '#d6cfc4', temperature: 22, humidity: 55,
     devices: [
       light('kitchen-f-light'),
@@ -210,7 +210,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'bathroom', name: 'Bathroom', floor: 1, areas: [[7.3, 0, 4.7, 2.3]], floorMat: 'bathTiles',
+    id: 'bathroom', name: 'Bathroom', floor: 1, areas: [[6.4, 0, 4.7, 2.3]], floorMat: 'bathTiles',
     color: '#8c9096', temperature: 22, humidity: 68,
     devices: [light('bathroom-light', 'Light', 100)],
   },
@@ -240,7 +240,7 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'upper-room', name: 'Room over the covered area', floor: 1, areas: [[3.9, 11.5, 6.5, 3.1]], floorMat: 'creamTiles',
+    id: 'upper-room', name: 'Room over the covered area', floor: 1, areas: [[3.9, 11.5, 5.4, 3.1]], floorMat: 'creamTiles',
     color: '#d8d2c6', temperature: 19, humidity: 48,
     devices: [
       light('upper-room-light'),
