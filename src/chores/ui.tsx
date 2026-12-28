@@ -75,12 +75,13 @@ export function SelectField({ label, value, onChange, options, placeholder = 'Se
 
 export function CheckRow({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
-    <label className="check-row">
+    // not a <label>: Base UI's checkbox would receive the click twice and toggle back
+    <div className="check-row">
       <Checkbox.Root className="checkbox" checked={checked} onCheckedChange={onChange}>
         <Checkbox.Indicator className="checkbox-indicator"><Check size={12} /></Checkbox.Indicator>
       </Checkbox.Root>
-      <span>{children}</span>
-    </label>
+      <span className="check-row-text" onClick={() => onChange(!checked)}>{children}</span>
+    </div>
   )
 }
 
