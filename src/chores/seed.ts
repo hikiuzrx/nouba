@@ -23,6 +23,7 @@ export function seed(): ChoreState {
     chores,
     cleanDays: [{ id: uid('d'), title: 'Big Saturday clean', date: sat, time: '10:00', memberIds: [me.id], areaIds: areas, tasks: splitAreas(areas, [me.id]) }],
     completions: {},
+    activities: [],
     meId: me.id,
   }
 }

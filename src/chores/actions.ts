@@ -1,4 +1,4 @@
-import type { Chore, CleanDay, Group, Member } from './types'
+import type { Activity, Chore, CleanDay, Group, Member } from './types'
 
 /** Every change to the chore data. Actions carry full payloads (ids included) so the
  *  browser and the API server apply exactly the same change. */
@@ -16,6 +16,7 @@ export type Action =
   | { type: 'clean/save'; day: CleanDay }
   | { type: 'clean/toggleTask'; dayId: string; index: number }
   | { type: 'clean/remove'; id: string }
+  | { type: 'activity/log'; activity: Activity }
   | { type: 'hydrate'; state: Omit<ChoreStateLike, 'meId'> }
 
 type ChoreStateLike = import('./types').ChoreState

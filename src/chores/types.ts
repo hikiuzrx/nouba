@@ -1,4 +1,5 @@
 /** Chore-management data model. Areas are the house's rooms (ids from src/data/house.ts). */
+import type { AvatarConfig } from '../avatar/types.js'
 
 export type MemberRole = 'parent' | 'child' | 'other'
 
@@ -12,6 +13,8 @@ export interface Member {
   /** token used in the invite link (?invite=…) */
   inviteToken: string
   invitedAt?: string
+  /** customizable animated avatar (null = generated default) */
+  avatar?: AvatarConfig | null
 }
 
 export interface Group {
@@ -71,8 +74,33 @@ export interface ChoreState {
   cleanDays: CleanDay[]
   /** `${choreId}@${date}` → id of the member who completed it */
   completions: Record<string, string>
+  /** recent household activity, newest first */
+  activities: Activity[]
   /** member whose view this device shows ("Viewing as") */
   meId: string | null
+}
+
+export type ActivityKind =
+  | 'chore_done'
+  | 'clean_task_done'
+  | 'chore_created'
+  | 'clean_day_planned'
+  | 'member_invited'
+  | 'member_joined'
+  | 'avatar_updated'
+
+/** Something that happened in the house — the feed and the activity grid are built from these. */
+export interface Activity {
+  id: string
+  kind: ActivityKind
+  /** who did it */
+  actorId: string
+  /** everyone involved (group chores / clean days), actor included */
+  participantIds: string[]
+  title: string
+  areaId: string | null
+  /** ISO timestamp */
+  at: string
 }
 
 /** One chore on one date, with the people responsible that day. */

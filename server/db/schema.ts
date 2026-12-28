@@ -1,5 +1,6 @@
-import { boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import type { Assignment, CleanTask, Repeat } from '../../src/chores/types'
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import type { AvatarConfig } from '../../src/avatar/types'
+import type { ActivityKind, Assignment, CleanTask, Repeat } from '../../src/chores/types'
 
 /** One family / house. Everything else is scoped to a household. */
 export const households = pgTable('households', {
@@ -20,6 +21,7 @@ export const members = pgTable(
     status: text('status', { enum: ['active', 'invited'] }).notNull(),
     inviteToken: text('invite_token').notNull(),
     invitedAt: timestamp('invited_at', { withTimezone: true, mode: 'string' }),
+    avatar: jsonb('avatar').$type<AvatarConfig>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('members_invite_token_idx').on(t.inviteToken)],
@@ -69,3 +71,19 @@ export const cleanDays = pgTable('clean_days', {
   tasks: jsonb('tasks').$type<CleanTask[]>().notNull().default([]),
   archived: boolean('archived').notNull().default(false),
 })
+
+/** Household activity feed: chores done, clean-day areas done, plans, joins, avatar changes. */
+export const activities = pgTable(
+  'activities',
+  {
+    id: text('id').primaryKey(),
+    householdId: text('household_id').notNull().references(() => households.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<ActivityKind>().notNull(),
+    actorId: text('actor_id').notNull(),
+    participantIds: text('participant_ids').array().notNull().default([]),
+    title: text('title').notNull(),
+    areaId: text('area_id'),
+    at: timestamp('at', { withTimezone: true, mode: 'string' }).notNull(),
+  },
+  (t) => [index('activities_household_at_idx').on(t.householdId, t.at)],
+)

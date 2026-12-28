@@ -19,7 +19,8 @@ function load(): ChoreState {
     const raw = localStorage.getItem(KEY)
     const me = localStorage.getItem(ME_KEY)
     if (raw) {
-      const s = JSON.parse(raw) as ChoreState
+      const parsed = JSON.parse(raw) as ChoreState
+      const s: ChoreState = { ...parsed, activities: parsed.activities ?? [] }
       return me ? { ...s, meId: me } : s
     }
   } catch {
@@ -83,6 +84,8 @@ function reducer(s: ChoreState, a: Action): ChoreState {
       }
     case 'clean/remove':
       return { ...s, cleanDays: s.cleanDays.filter((d) => d.id !== a.id) }
+    case 'activity/log':
+      return { ...s, activities: [a.activity, ...s.activities.filter((x) => x.id !== a.activity.id)].slice(0, 500) }
   }
 }
 
