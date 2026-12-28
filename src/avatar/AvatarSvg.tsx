@@ -13,10 +13,16 @@ function shade(hex: string, amt: number) {
  * `animated={false}` freezes it (used for tiny avatars in dense lists).
  */
 export function AvatarSvg({ config: a, size = 96, animated = true, title }: { config: AvatarConfig; size?: number; animated?: boolean; title?: string }) {
-  const clip = useId().replace(/:/g, '')
+  const u = useId().replace(/:/g, '')
+  const clip = u
   const hairDark = shade(a.hairColor, -30)
   const skinDark = shade(a.skin, -28)
   const outfitDark = shade(a.outfitColor, -35)
+  // gradient fills give the flat shapes a soft, lit, slightly 3D look
+  const faceFill = `url(#f${u})`
+  const hairFill = `url(#h${u})`
+  const outfitFill = `url(#o${u})`
+  const bgFill = `url(#b${u})`
 
   return (
     <svg
@@ -29,18 +35,56 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
     >
       <defs>
         <clipPath id={`c${clip}`}><circle cx="60" cy="60" r="60" /></clipPath>
+        <radialGradient id={`f${u}`} cx="38%" cy="30%" r="80%">
+          <stop offset="0%" stopColor={shade(a.skin, 26)} />
+          <stop offset="55%" stopColor={a.skin} />
+          <stop offset="100%" stopColor={shade(a.skin, -34)} />
+        </radialGradient>
+        <linearGradient id={`h${u}`} x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0%" stopColor={shade(a.hairColor, 38)} />
+          <stop offset="45%" stopColor={a.hairColor} />
+          <stop offset="100%" stopColor={shade(a.hairColor, -32)} />
+        </linearGradient>
+        <linearGradient id={`o${u}`} x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0%" stopColor={shade(a.outfitColor, 30)} />
+          <stop offset="60%" stopColor={a.outfitColor} />
+          <stop offset="100%" stopColor={shade(a.outfitColor, -40)} />
+        </linearGradient>
+        <radialGradient id={`b${u}`} cx="32%" cy="24%" r="90%">
+          <stop offset="0%" stopColor={a.background === 'transparent' ? 'transparent' : shade(a.background.startsWith('#') ? a.background : '#888888', 30)} />
+          <stop offset="60%" stopColor={a.background} />
+          <stop offset="100%" stopColor={a.background === 'transparent' ? 'transparent' : shade(a.background.startsWith('#') ? a.background : '#888888', -38)} />
+        </radialGradient>
+        <radialGradient id={`s${u}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`r${u}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000" stopOpacity="0.28" />
+        </linearGradient>
       </defs>
       <g clipPath={`url(#c${clip})`}>
-        {a.background !== 'transparent' && <circle cx="60" cy="60" r="60" fill={a.background} />}
+        {a.background !== 'transparent' && (
+          <>
+            <circle cx="60" cy="60" r="60" fill={bgFill} />
+            {/* glossy highlight on the background sphere */}
+            <ellipse cx="38" cy="26" rx="30" ry="18" fill={`url(#s${u})`} opacity="0.55" />
+          </>
+        )}
+        {/* soft contact shadow behind the figure */}
+        <ellipse cx="60" cy="116" rx="46" ry="10" fill="#000" opacity="0.18" />
         <g className="av-body">
           {/* back hair (long styles fall behind the shoulders) */}
           {(a.hairStyle === 'long' || a.hairStyle === 'wavy') && (
             <path d={a.hairStyle === 'long' ? 'M30 50 Q28 98 40 108 L80 108 Q92 98 90 50 Z' : 'M31 52 Q24 80 34 96 Q40 100 44 94 L76 94 Q80 100 86 96 Q96 80 89 52 Z'} fill={hairDark} />
           )}
           {/* outfit */}
-          <Outfit kind={a.outfit} color={a.outfitColor} dark={outfitDark} skin={a.skin} />
-          {/* neck */}
+          <Outfit kind={a.outfit} color={outfitFill} dark={outfitDark} skin={a.skin} />
+          {/* neck + shadow under the chin */}
           <path d="M51 76 L51 88 Q60 94 69 88 L69 76 Z" fill={skinDark} />
+          <ellipse cx="60" cy="80" rx="13" ry="5" fill="#000" opacity="0.18" />
           {/* waving hand */}
           {a.motion === 'wave' && animated && (
             <g className="av-hand">
@@ -50,8 +94,8 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
           )}
           <g className="av-head">
             {/* ears */}
-            <ellipse cx="33.5" cy="56" rx="5" ry="7" fill={a.skin} />
-            <ellipse cx="86.5" cy="56" rx="5" ry="7" fill={a.skin} />
+            <ellipse cx="33.5" cy="56" rx="5" ry="7" fill={faceFill} />
+            <ellipse cx="86.5" cy="56" rx="5" ry="7" fill={faceFill} />
             {a.accessory === 'earrings' && (
               <>
                 <circle cx="33" cy="65" r="2.4" fill="#ffd34d" />
@@ -59,9 +103,11 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
               </>
             )}
             {/* face */}
-            <ellipse cx="60" cy="53" rx="26" ry="29" fill={a.skin} />
+            <ellipse cx="60" cy="53" rx="26" ry="29" fill={faceFill} />
+            {/* soft specular highlight on the forehead / cheek */}
+            <ellipse cx="50" cy="40" rx="11" ry="7" fill={`url(#s${u})`} opacity="0.7" />
             {a.facialHair === 'stubble' && <path d="M38 62 Q60 92 82 62 Q80 80 60 82 Q40 80 38 62 Z" fill={shade(a.hairColor, 0)} opacity="0.22" />}
-            {a.facialHair === 'beard' && <path d="M36 56 Q36 86 60 88 Q84 86 84 56 Q80 70 72 71 Q60 66 48 71 Q40 70 36 56 Z" fill={a.hairColor} />}
+            {a.facialHair === 'beard' && <path d="M36 56 Q36 86 60 88 Q84 86 84 56 Q80 70 72 71 Q60 66 48 71 Q40 70 36 56 Z" fill={hairFill} />}
             {a.blush && (
               <>
                 <ellipse cx="44" cy="63" rx="5.5" ry="3.2" fill="#ff7a8a" opacity="0.35" />
@@ -72,11 +118,15 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
             <Brows kind={a.brows} color={hairDark} />
             <Mouth kind={a.mouth} />
             {a.facialHair === 'mustache' && <path d="M48 66 Q54 61 60 65 Q66 61 72 66 Q66 69 60 67 Q54 69 48 66 Z" fill={a.hairColor} />}
-            <Hair kind={a.hairStyle} color={a.hairColor} dark={hairDark} />
+            <Hair kind={a.hairStyle} color={hairFill} dark={hairDark} />
+            {/* sheen across the top of the hair */}
+            {a.hairStyle !== 'bald' && <path d="M44 27 Q58 20 74 26" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.28" />}
             <Accessory kind={a.accessory} color={a.outfitColor} />
           </g>
         </g>
       </g>
+      {/* glass rim: light from the top, shade at the bottom */}
+      <circle cx="60" cy="60" r="58.5" fill="none" stroke={`url(#r${u})`} strokeWidth="3" />
     </svg>
   )
 }
