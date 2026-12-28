@@ -28,9 +28,9 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 
 <div align="center">
 
-<img src="assets/demo.gif" alt="HQHM live session: landing page, sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
+<img src="assets/demo.gif" alt="HQHM live session: sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
 
-<sub>Landing → sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and liquid-glass hover throughout</sub>
+<sub>Sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and liquid-glass hover throughout</sub>
 
 </div>
 
@@ -65,7 +65,7 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/landing-light.png" alt="Landing page, light theme"/><p align="center"><sub><b>Landing page</b> with the live 3D house</sub></p></td>
+    <td width="50%"><img src="assets/landing-light.png" alt="Landing page, light theme"/><p align="center"><sub><b>Landing page</b>: this week's rota, ready to tick</sub></p></td>
     <td width="50%"><img src="assets/landing-dark.png" alt="Landing page, dark theme"/><p align="center"><sub>Same page, <b>dark</b></sub></p></td>
   </tr>
   <tr>
