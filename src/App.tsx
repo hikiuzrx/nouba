@@ -1,5 +1,10 @@
-import { CalendarDays, Home, LayoutDashboard, ListChecks, Users } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays, Home, LayoutDashboard, ListChecks, LogOut, Users } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { AuthPage } from './auth/AuthPage'
+import { AuthProvider, useAuth } from './auth/AuthProvider'
+import { Logo, LogoMark } from './brand/Logo'
+import { Landing } from './landing/Landing'
+import { navigate, useLocation, withTransition } from './router'
 import { HomeProvider } from './state/home'
 import { House3D } from './scene/House3D'
 import { Dashboard, FloorSwitcher } from './components/Dashboard'
@@ -27,7 +32,7 @@ function initialPage(): Page {
 }
 
 /** Pill navigation with an indicator that slides to the active tab. */
-function NavBar({ page, onChange }: { page: Page; onChange: (p: Page) => void }) {
+function NavBar({ page, onChange, className = '' }: { page: Page; onChange: (p: Page) => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState({ left: 0, width: 0 })
 
@@ -42,7 +47,7 @@ function NavBar({ page, onChange }: { page: Page; onChange: (p: Page) => void })
   }, [page])
 
   return (
-    <nav className="nav2" ref={ref} aria-label="Main">
+    <nav className={`nav2 ${className}`} ref={ref} aria-label="Main">
       <span className="nav2-pill" style={{ transform: `translateX(${pill.left}px)`, width: pill.width }} />
       {NAV.map((n) => (
         <button key={n.id} data-id={n.id} className={`nav2-btn${page === n.id ? ' is-active' : ''}`} onClick={() => onChange(n.id)} aria-current={page === n.id ? 'page' : undefined}>
@@ -54,38 +59,71 @@ function NavBar({ page, onChange }: { page: Page; onChange: (p: Page) => void })
   )
 }
 
+/** Avatar button with a small glass menu (dashboard, sign out). */
+function AccountMenu({ onDashboard }: { onDashboard: () => void }) {
+  const { state, member } = useChores()
+  const { user, signOut } = useAuth()
+  const me = member(state.meId)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
+  }, [open])
+  if (!me) return null
+  return (
+    <div className="account" ref={ref}>
+      <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Account">
+        <Avatar member={me} size={36} animated />
+      </button>
+      {open && (
+        <div className="account-menu glass" role="menu">
+          <div className="account-who">
+            <strong>{me.name}</strong>
+            <span className="muted small">{user?.email}</span>
+          </div>
+          <button role="menuitem" onClick={() => { setOpen(false); onDashboard() }}><LayoutDashboard size={15} /> My dashboard</button>
+          <button role="menuitem" className="danger" onClick={() => { navigate('/', { dir: 'back' }); void signOut() }}><LogOut size={15} /> Sign out</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Shell() {
   const [page, setPage] = useState<Page>(initialPage)
-  const { state, member, sync } = useChores()
-  const me = member(state.meId)
+  const { sync } = useChores()
   const with3D = page === 'home' || page === 'chores'
 
   const go = (p: Page) => {
     if (p === page) return
-    const url = new URL(window.location.href)
-    url.searchParams.set('page', p)
-    url.searchParams.delete('invite')
-    window.history.replaceState(null, '', url)
-    setPage(p)
+    const from = NAV.findIndex((n) => n.id === page)
+    const to = NAV.findIndex((n) => n.id === p)
+    withTransition(() => {
+      const url = new URL(window.location.href)
+      url.searchParams.set('page', p)
+      window.history.replaceState(null, '', url)
+      setPage(p)
+    }, to > from ? 'forward' : 'back')
   }
 
   return (
     <div className="app2">
+      <div className="orbs" aria-hidden="true"><span /><span /><span /><span /></div>
       <header className="topbar2">
         <div className="brand">
-          <span className="brand-mark" />
-          <strong>HQHM</strong>
-          <span className={`sync-dot sync-${sync}`} title={sync === 'offline' ? 'Offline — changes are kept on this device' : 'Synced'} />
+          <Logo size={30} onClick={() => navigate('/', { dir: 'back' })} />
+          <span className={`sync-dot sync-${sync}`} title={sync === 'offline' ? 'Offline — changes are kept on this device' : sync === 'saving' ? 'Saving…' : 'Synced'} />
         </div>
         <NavBar page={page} onChange={go} />
         <div className="topbar-right">
           {with3D && <FloorSwitcher />}
           <ThemeToggle />
-          {me && (
-            <button className="avatar-btn" onClick={() => go('me')} title="My dashboard">
-              <Avatar member={me} size={36} animated />
-            </button>
-          )}
+          <AccountMenu onDashboard={() => go('me')} />
         </div>
       </header>
 
@@ -96,7 +134,7 @@ function Shell() {
             <p className="hint">Drag to orbit · scroll to zoom · click a room to {page === 'chores' ? 'filter its chores' : 'inspect'}</p>
           </div>
         )}
-        <div key={page} className="page-anim">
+        <div key={page} className="page-anim" data-page={page}>
           {page === 'home' && <Dashboard />}
           {page === 'chores' && <ChoresPanel />}
           {page === 'calendar' && <CalendarPage />}
@@ -104,18 +142,53 @@ function Shell() {
           {page === 'me' && <MyDashboard />}
         </div>
       </main>
+      <NavBar page={page} onChange={go} className="tabbar" />
     </div>
   )
+}
+
+function Splash() {
+  return (
+    <div className="splash">
+      <LogoMark size={64} />
+    </div>
+  )
+}
+
+/** '/' landing · '/login' · '/signup' · '/app' (signed in only). */
+function Root() {
+  const { status, user, expired } = useAuth()
+  const loc = useLocation()
+  const path = loc.split('?')[0]
+  const isAuthPage = path === '/login' || path === '/signup'
+  const isApp = path === '/app'
+
+  useEffect(() => {
+    if (status === 'signed-out' && isApp) navigate('/login', { replace: true, dir: 'fade' })
+    if (status === 'signed-in' && isAuthPage) navigate('/app', { replace: true, dir: 'fade' })
+  }, [status, isApp, isAuthPage])
+
+  if (status === 'loading' && (isApp || isAuthPage)) return <Splash />
+  if (isAuthPage && status !== 'signed-in') return <AuthPage key={path} mode={path === '/login' ? 'login' : 'signup'} />
+  if (isApp && user) {
+    return (
+      <HomeProvider>
+        <ChoreProvider key={user.id} userId={user.id} meId={user.memberId} onSignedOut={expired}>
+          <Shell />
+        </ChoreProvider>
+      </HomeProvider>
+    )
+  }
+  if (isApp || isAuthPage) return <Splash />
+  return <Landing signedIn={status === 'signed-in'} />
 }
 
 export default function App() {
   return (
     <ThemeProvider>
-      <HomeProvider>
-        <ChoreProvider>
-          <Shell />
-        </ChoreProvider>
-      </HomeProvider>
+      <AuthProvider>
+        <Root />
+      </AuthProvider>
     </ThemeProvider>
   )
 }

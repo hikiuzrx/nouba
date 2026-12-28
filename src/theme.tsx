@@ -16,7 +16,7 @@ function initial(): Theme {
   } catch {
     /* ignore */
   }
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -49,7 +49,7 @@ export function ThemeToggle() {
 /** Scene colours for the 3D view per theme. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const SCENE: Record<Theme, { bg: string; ground: string; fog: string }> = {
-  light: { bg: '#e9edf4', ground: '#d5dbe5', fog: '#e9edf4' },
-  dark: { bg: '#0f1218', ground: '#20242c', fog: '#0f1218' },
+  light: { bg: '#e8ebf5', ground: '#d6dae8', fog: '#e8ebf5' },
+  dark: { bg: '#0a0b14', ground: '#171826', fog: '#0a0b14' },
   night: { bg: '#07070c', ground: '#14131a', fog: '#07070c' },
 }

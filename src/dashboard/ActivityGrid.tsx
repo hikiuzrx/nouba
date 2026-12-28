@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { activityDate, involves, WORK_KINDS } from '../chores/activity'
 import { addDays, parse, prettyDate, today, weekday } from '../chores/dates'
 import type { Activity } from '../chores/types'
@@ -34,9 +34,16 @@ export function ActivityGrid({ activities, memberId, weeks = 52 }: { activities:
   const t = today()
   const level = (n: number) => (n === 0 ? 0 : max <= 1 ? 4 : Math.min(4, Math.ceil((n / max) * 4)))
 
+  // on narrow screens the grid scrolls sideways: start at the most recent weeks
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [weeks])
+
   return (
     <div className="agrid">
-      <div className="agrid-scroll">
+      <div className="agrid-scroll" ref={scroller}>
         <div className="agrid-months" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(10px, 18px))` }}>
           {months.map((m, i) => <span key={i}>{m}</span>)}
         </div>
