@@ -387,12 +387,13 @@ function FirstFloor({ cut }: { cut: boolean }) {
       <Place p={[5.18, y, 10.0]} q={3}><Radiator w={0.9} /></Place>
 
       {/* ── kitchen above the yard: U of counters under the window, table, fridge ── */}
-      <Wall a={[4.9, 2.6]} b={[SX, 2.6]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="paint" openings={[op(0.1, 0.9, 0, 2.2)]} />
-      <Wall a={[4.9, 2.6]} b={[4.9, 6.8]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="paint" openings={[op(1.0, 1.2, 1.0, 2.1)]} />
+      {/* open kitchen: only a short wall on its north side by the landing; the U of counters
+          is the only boundary toward the corridor / entrance (owner's sketch) */}
+      <Wall a={[5.9, 2.6]} b={[SX, 2.6]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="paint" />
       <Place p={[6.5, y, 6.37]} q={2}><KitchenRun w={3.0} sink /></Place>
       <Place p={[5.28, y, 5.2]} q={1}><KitchenRun w={1.6} oven={false} hob={false} /></Place>
       <Place p={[7.72, y, 5.0]} q={3}><KitchenRun w={2.0} oven={false} hob={false} /></Place>
-      <On p={[5.15, y + 1.6, 3.0]} q={1}><Boiler /></On>
+      <On p={[6.6, y + 1.6, 2.83]} q={0}><Boiler /></On>
       <Place p={[7.78, y, 3.0]} q={3}><Fridge /></Place>
       <Place p={[6.4, y, 3.7]}><DiningTable w={0.9} d={0.6} chairs={2} /></Place>
 
@@ -412,9 +413,7 @@ function FirstFloor({ cut }: { cut: boolean }) {
       <Place p={[3.45, y, 11.4]} q={0}><Bed w={1.0} l={2.0} frame="oak" head={1.0} cover="fabricBeige" /></Place>
       <Box s={[0.08, 0.1, 0.16]} at={[0.13, y + 1.5, 11.7]} m="glow" shadow={false} />
 
-      {/* ── second bedroom (charcoal wall) over the covered area, door from the corridor ── */}
-      <Wall a={[4.0, 11.5]} b={[5.3, 11.5]} y={y} h={HF} t={INT} openings={[op(0.25, 0.8, 0, 2.1)]} />
-      <DoorIn along="x" line={11.5} from={4.25} w={0.8} y={y} kind="pine" swing={1} />
+      {/* ── second bedroom over the covered area: the corridor opens straight into it ── */}
       <Wall a={[4.0, 11.5]} b={[4.0, 12.4]} y={y} h={HF} t={INT} outer="charcoal" inner="stucco" />
       <Place p={[8.2, y, 13.05]} q={3}><Bed w={1.0} l={2.0} frame="mahogany" head={1.0} cover="fabricRed" /></Place>
       <Place p={[6.9, y, 13.2]}><Rug w={1.3} d={1.8} /></Place>
