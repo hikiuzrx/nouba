@@ -5,6 +5,7 @@ import { FLOORS, ROOMS } from '../data/house'
 import { today, WEEKDAYS_SHORT } from './dates'
 import { splitAreas, uid } from './logic'
 import { useChores } from './store'
+import { useChoreActions } from './activity'
 import { EVERYONE, type Chore, type Repeat } from './types'
 import { AREA_OPTIONS, CheckRow, Modal, SelectField, TextField } from './ui'
 
@@ -17,6 +18,7 @@ export function ChoreDialog({ open, onOpenChange, initial, defaultArea, defaultD
   defaultDate?: string
 }) {
   const { state, dispatch } = useChores()
+  const act = useChoreActions()
   const [title, setTitle] = useState(initial?.title ?? '')
   const [area, setArea] = useState(initial ? initial.areaId ?? 'house' : defaultArea ?? 'house')
   const [who, setWho] = useState<'person' | 'group'>(initial?.assignment.kind ?? 'person')
@@ -34,9 +36,7 @@ export function ChoreDialog({ open, onOpenChange, initial, defaultArea, defaultD
       repeatKind === 'weekly' ? { kind: 'weekly', days: days.length ? days : [6] }
         : repeatKind === 'monthly' ? { kind: 'monthly', day: Number(start.slice(8, 10)) }
           : { kind: repeatKind }
-    dispatch({
-      type: 'chore/save',
-      chore: {
+    act.saveChore({
         id: initial?.id ?? uid('c'),
         title: title.trim(),
         areaId: area === 'house' ? null : area,
@@ -44,8 +44,7 @@ export function ChoreDialog({ open, onOpenChange, initial, defaultArea, defaultD
         repeat,
         start,
         minutes: Math.max(1, Number(minutes) || 15),
-      },
-    })
+      }, !initial)
     onOpenChange(false)
   }
 
@@ -110,7 +109,8 @@ export function ChoreDialog({ open, onOpenChange, initial, defaultArea, defaultD
 
 /** Plan a clean day: pick people (or a group) and areas; areas are split between them. */
 export function CleanDayDialog({ open, onOpenChange, defaultDate }: { open: boolean; onOpenChange: (o: boolean) => void; defaultDate?: string }) {
-  const { state, dispatch } = useChores()
+  const { state } = useChores()
+  const act = useChoreActions()
   const [title, setTitle] = useState('Family clean day')
   const [date, setDate] = useState(defaultDate ?? today())
   const [time, setTime] = useState('10:00')
@@ -120,7 +120,7 @@ export function CleanDayDialog({ open, onOpenChange, defaultDate }: { open: bool
   const toggle = (list: string[], id: string, on: boolean) => (on ? [...list, id] : list.filter((x) => x !== id))
   const save = () => {
     if (!memberIds.length || !areaIds.length) return
-    dispatch({ type: 'clean/save', day: { id: uid('d'), title: title.trim() || 'Clean day', date, time, memberIds, areaIds, tasks: splitAreas(areaIds, memberIds) } })
+    act.planCleanDay({ id: uid('d'), title: title.trim() || 'Clean day', date, time, memberIds, areaIds, tasks: splitAreas(areaIds, memberIds) })
     onOpenChange(false)
   }
 

@@ -4,11 +4,13 @@ import { addDays, monthGrid, prettyDate, today } from './dates'
 import { occurrencesBetween } from './logic'
 import { ChoreDialog, CleanDayDialog } from './ChoreDialog'
 import { useChores } from './store'
+import { useChoreActions } from './activity'
 import { areaName, Avatar, AvatarStack, CheckRow } from './ui'
 
 /** Month calendar of chore occurrences and clean days, with a day detail panel. */
 export function CalendarPage() {
   const { state, dispatch, member } = useChores()
+  const act = useChoreActions()
   const t = today()
   const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [selected, setSelected] = useState(t)
@@ -51,7 +53,7 @@ export function CalendarPage() {
             return (
               <button
                 key={d}
-                className={`cal-cell${inMonth ? '' : ' is-out'}${d === t ? ' is-today' : ''}${d === selected ? ' is-selected' : ''}`}
+                className={`cal-cell${inMonth ? '' : ' is-out'}${d === t ? ' is-today' : ''}${d === selected ? ' is-selected' : ''}${[0, 6].includes(new Date(d + 'T00:00').getDay()) ? ' is-weekend' : ''}`}
                 onClick={() => setSelected(d)}
               >
                 <span className="cal-num">{Number(d.slice(8))}</span>
@@ -62,6 +64,7 @@ export function CalendarPage() {
                   </span>
                 ))}
                 {list.length > 3 && <span className="cal-more">+{list.length - 3} more</span>}
+                {cd && <AvatarStack members={cd.memberIds.map(member)} />}
               </button>
             )
           })}
@@ -85,7 +88,7 @@ export function CalendarPage() {
             <ul className="chore-list">
               {clean.tasks.map((task, i) => (
                 <li key={task.areaId} className={`chore${task.done ? ' is-done' : ''}`}>
-                  <CheckRow checked={task.done} onChange={() => dispatch({ type: 'clean/toggleTask', dayId: clean.id, index: i })}>
+                  <CheckRow checked={task.done} onChange={() => act.toggleCleanTask(clean, i, areaName(task.areaId))}>
                     <span className="chore-title">{areaName(task.areaId)}</span>
                   </CheckRow>
                   <AvatarStack members={[member(task.memberId)]} />
@@ -100,7 +103,7 @@ export function CalendarPage() {
         <ul className="chore-list">
           {dayList.map((o) => (
             <li key={o.chore.id} className={`chore${o.doneBy ? ' is-done' : ''}`}>
-              <CheckRow checked={!!o.doneBy} onChange={() => dispatch({ type: 'chore/toggle', choreId: o.chore.id, date: o.date, memberId: state.meId ?? o.assignees[0] })}>
+              <CheckRow checked={!!o.doneBy} onChange={() => act.toggleChore(o)}>
                 <span className="chore-title">{o.chore.title}</span>
               </CheckRow>
               <span className="tag">{areaName(o.chore.areaId)}</span>

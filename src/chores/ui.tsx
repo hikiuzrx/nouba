@@ -5,6 +5,8 @@ import { Check, ChevronDown, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { FLOORS, ROOMS } from '../data/house'
 import type { Member } from './types'
+import { AvatarSvg } from '../avatar/AvatarSvg'
+import { defaultAvatar } from '../avatar/types'
 
 export function Modal({ open, onOpenChange, title, children, footer }: {
   open: boolean
@@ -97,16 +99,16 @@ export function TextField({ label, value, onChange, type = 'text', placeholder }
   )
 }
 
-export function Avatar({ member, size = 24 }: { member?: Member; size?: number }) {
+export function Avatar({ member, size = 24, animated }: { member?: Member; size?: number; animated?: boolean }) {
   if (!member) return null
-  const initials = member.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase() || '?'
+  const config = member.avatar ?? defaultAvatar(member.id)
   return (
     <span
       className={`avatar${member.status === 'invited' ? ' is-invited' : ''}`}
-      style={{ width: size, height: size, background: member.color, fontSize: size * 0.42 }}
+      style={{ width: size, height: size }}
       title={member.status === 'invited' ? `${member.name} (invited)` : member.name}
     >
-      {initials}
+      <AvatarSvg config={config} size={size} animated={animated ?? size >= 40} title={member.name} />
     </span>
   )
 }

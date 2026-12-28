@@ -7,6 +7,7 @@ import { addDays, prettyDate, today } from './dates'
 import { describeAssignment, describeRepeat, groupMembers, occurrencesBetween } from './logic'
 import { ChoreDialog, CleanDayDialog } from './ChoreDialog'
 import { useChores } from './store'
+import { useChoreActions } from './activity'
 import { EVERYONE, type Chore, type Occurrence } from './types'
 import { areaName, AvatarStack, CheckRow, SelectField } from './ui'
 
@@ -14,7 +15,8 @@ type Filter = 'all' | 'mine' | 'person' | 'group'
 
 /** Side panel for the Chores view: next 7 days, filterable by person / group / area (3D selection). */
 export function ChoresPanel() {
-  const { state, dispatch, member } = useChores()
+  const { state, member } = useChores()
+  const act = useChoreActions()
   const { selectedRoom, dispatch: homeDispatch } = useHome()
   const [filter, setFilter] = useState<Filter>('all')
   const [personId, setPersonId] = useState(state.meId ?? state.members[0]?.id ?? '')
@@ -97,7 +99,7 @@ export function ChoresPanel() {
           <ul className="chore-list">
             {list.map((o) => (
               <li key={o.chore.id + o.date} className={`chore${o.doneBy ? ' is-done' : ''}`}>
-                <CheckRow checked={!!o.doneBy} onChange={() => dispatch({ type: 'chore/toggle', choreId: o.chore.id, date: o.date, memberId: state.meId ?? o.assignees[0] })}>
+                <CheckRow checked={!!o.doneBy} onChange={() => act.toggleChore(o)}>
                   <span className="chore-title">{o.chore.title}</span>
                 </CheckRow>
                 <button className="chore-meta" onClick={() => setEditing(o.chore)} title="Edit chore">

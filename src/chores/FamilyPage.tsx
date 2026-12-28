@@ -1,8 +1,10 @@
-import { Mail, Plus, Send, Trash2, UserPlus, Users } from 'lucide-react'
+import { Mail, Palette, Plus, Send, Trash2, UserPlus, Users } from 'lucide-react'
+import { AvatarEditor } from '../avatar/AvatarEditor'
 import { useMemo, useState } from 'react'
 import { addDays, today } from './dates'
 import { MEMBER_COLORS, occurrencesBetween, uid } from './logic'
 import { inviteMailto, useChores } from './store'
+import { useChoreActions } from './activity'
 import type { Group, Member } from './types'
 import { Avatar, AvatarStack, CheckRow, Modal, SelectField, TextField } from './ui'
 
@@ -11,6 +13,7 @@ export function FamilyPage() {
   const { state, dispatch, member } = useChores()
   const [inviting, setInviting] = useState(false)
   const [editingGroup, setEditingGroup] = useState<Group | null>(null)
+  const [editingAvatar, setEditingAvatar] = useState(false)
   const me = member(state.meId)
 
   const week = useMemo(() => {
@@ -39,7 +42,7 @@ export function FamilyPage() {
             const load = week.get(m.id)
             return (
               <article key={m.id} className="member-card">
-                <Avatar member={m} size={44} />
+                <Avatar member={m} size={56} animated />
                 <div className="member-info">
                   <strong>{m.name}{m.id === state.meId && <span className="tag tag-accent">you</span>}</strong>
                   <span className="muted small">{m.email || 'no e-mail'} · {m.role}</span>
@@ -47,6 +50,9 @@ export function FamilyPage() {
                   <span className="muted small">{load ? `${load.count} chores · ${load.minutes} min this week` : 'No chores this week'}</span>
                 </div>
                 <div className="member-actions">
+                  {m.id === state.meId && (
+                    <button className="icon-btn" title="Edit my avatar" onClick={() => setEditingAvatar(true)}><Palette size={15} /></button>
+                  )}
                   {m.status === 'invited' && m.email && (
                     <a className="icon-btn" href={inviteMailto(m, me?.name ?? 'Your family')} title="Re-send invite"><Send size={15} /></a>
                   )}
@@ -108,12 +114,14 @@ export function FamilyPage() {
 
       {inviting && <InviteDialog onClose={() => setInviting(false)} fromName={me?.name ?? 'Your family'} />}
       {editingGroup && <GroupDialog group={editingGroup} onClose={() => setEditingGroup(null)} />}
+      {editingAvatar && me && <AvatarEditor member={me} onClose={() => setEditingAvatar(false)} />}
     </div>
   )
 }
 
 function InviteDialog({ onClose, fromName }: { onClose: () => void; fromName: string }) {
-  const { state, dispatch } = useChores()
+  const { state } = useChores()
+  const act = useChoreActions()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Member['role']>('child')
@@ -126,7 +134,7 @@ function InviteDialog({ onClose, fromName }: { onClose: () => void; fromName: st
       color: MEMBER_COLORS[state.members.length % MEMBER_COLORS.length],
       status: 'invited', inviteToken: uid('t'), invitedAt: new Date().toISOString(),
     }
-    dispatch({ type: 'member/invite', member: m })
+    act.invite(m)
     onClose()
     // open the user's mail app with the invitation and the personal join link
     window.location.href = inviteMailto(m, fromName)
