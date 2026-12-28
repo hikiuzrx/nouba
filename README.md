@@ -1,75 +1,221 @@
-# HQHM — Smart House Management
+<div align="center">
 
-A family chore-management platform built around a 3D model of the house: invite family members by e-mail, split chores by person, group or area (room), plan group clean days, and see everything on a shared calendar. The house view also shows every room's devices.
+<img src="assets/header.svg" alt="HQHM — Your home, shared fairly" width="100%"/>
 
-- **3D model:** the house is modelled from the walkthrough video (`IMG_6399.MOV`). It has two floors: a ground floor with the courtyard, entrance and stairs, living room, dining/storage and guest bedroom, and a first floor with the landing, salon/library, kitchen, WC, bathroom, two bedrooms and the balcony.
-- **Dashboards:** built with [Base UI](https://base-ui.com) (`@base-ui/react`): Switch, Slider, Tabs, Meter, Toggle Group.
-- **Design:** Figma file [HQHM – Smart House Management](https://www.figma.com/design/sgzACVoRrU34xo8VNU5GEg). It has local tokens (`HQHM Tokens`), components (Switch, KPI Card, Device Row, Room Row, Scene Button, Icon/*) and two screens (Overview and Room detail).
+<br/>
 
-## Stack
+[![Live](https://img.shields.io/badge/live-hqhm.vercel.app-8c7dff?style=for-the-badge&logo=vercel&logoColor=white&labelColor=161616)](https://hqhm.vercel.app)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=161616)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=161616)
+![Vite](https://img.shields.io/badge/Vite-8-BD34FE?style=for-the-badge&logo=vite&logoColor=white&labelColor=161616)
+![three.js](https://img.shields.io/badge/three.js-r188-ffffff?style=for-the-badge&logo=threedotjs&logoColor=white&labelColor=161616)
+<br/>
+![Hono](https://img.shields.io/badge/Hono-5-ff7eb6?style=for-the-badge&logo=hono&logoColor=white&labelColor=161616)
+![Drizzle](https://img.shields.io/badge/Drizzle-ORM-C5F74F?style=for-the-badge&logo=drizzle&logoColor=black&labelColor=161616)
+![Neon](https://img.shields.io/badge/Neon-Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=161616)
+![Base UI](https://img.shields.io/badge/Base%20UI-1.10-33b1ff?style=for-the-badge&labelColor=161616)
 
-| Layer | Tech |
-| --- | --- |
-| App | Vite + React 19 + TypeScript |
-| 3D | three.js, @react-three/fiber, @react-three/drei |
-| UI primitives | @base-ui/react (unstyled, styled in `src/index.css`) |
-| Icons | lucide-react |
+A family chore planner built around a 3D model of the house.  
+Invite the family, split chores fairly, plan clean days together and keep a streak going.
 
-## Run
+**[Open the app →](https://hqhm.vercel.app)**
+
+</div>
+
+---
+
+## Showcase
+
+<div align="center">
+
+<img src="assets/demo.gif" alt="HQHM live session: landing page, sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
+
+<sub>Landing → sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and liquid-glass hover throughout</sub>
+
+</div>
+
+<p align="center">
+  <img src="assets/showcase.png" alt="The dark dashboard in front, with the light landing page and the dark calendar fanned out behind it" width="100%"/>
+</p>
+<p align="center">
+  <sub>✦ <b>Dashboard</b> with live KPIs &nbsp;·&nbsp; <b>Landing page</b> &nbsp;·&nbsp; <b>Calendar</b> with every member's avatar</sub>
+</p>
+
+---
+
+## Features
+
+| | Feature | What it does |
+|---|---|---|
+| 👨‍👩‍👧‍👦 | **Family accounts** | Everyone signs in with their own e-mail and password. Invite people from the Family page; their personal link opens sign-up already filled in. |
+| 🔁 | **Fair chore splitting** | Assign a chore to a person, a room or a group. Groups do it together or take turns. Repeats daily, weekly (pick the days) or monthly. |
+| 🧹 | **Clean days** | Plan a big clean, choose who joins and the rooms are divided between them automatically. |
+| 🏠 | **3D house** | A model of the actual house (two floors, courtyard, garage). Click a room to see only its chores. |
+| 📊 | **Personal dashboard** | Live KPIs (finished today, still to do, day streak, this week) that count up as you tick chores, plus a progress ring for today. |
+| 🗓️ | **Big calendar** | Chore chips with avatars, clean days with every participant, who was active each day, and a day agenda you can tick from. |
+| 🟩 | **Activity grid** | A year-long heatmap of the work you did, and a feed where group chores show everyone who helped. |
+| 🧑‍🎨 | **Animated avatars** | Fully customizable (skin, hair, eyes, brows, mouth, beard, glasses, outfit, colours, background, idle motion), with soft 3D shading. |
+| 🫧 | **Liquid glass UI** | Translucent blurred surfaces over drifting colour, a light edge highlight and a spotlight that follows the pointer. |
+| 🌗 | **Three themes** | Light, dark and a warm low-blue night mode for late evenings. |
+| 📱 | **Responsive** | Works on phones, with a floating glass tab bar. |
+
+---
+
+## Screens
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/landing-light.png" alt="Landing page, light theme"/><p align="center"><sub><b>Landing page</b> with the live 3D house</sub></p></td>
+    <td width="50%"><img src="assets/landing-dark.png" alt="Landing page, dark theme"/><p align="center"><sub>Same page, <b>dark</b></sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="assets/dashboard-light.png" alt="Personal dashboard, light theme"/><p align="center"><sub><b>Dashboard</b>: avatar, live KPIs, big calendar</sub></p></td>
+    <td><img src="assets/calendar-dark.png" alt="Big calendar showing everyone's chores, dark theme"/><p align="center"><sub><b>Calendar</b> (everyone), with the day agenda</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="assets/house-light.png" alt="3D house, ground floor, with the chore list"/><p align="center"><sub><b>3D house</b>: ground floor with chores by room</sub></p></td>
+    <td><img src="assets/activity-light.png" alt="Activity heatmap, recent activity and upcoming chores"/><p align="center"><sub><b>Activity grid</b>, feed and what's next</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="assets/avatar-dark.png" alt="Avatar editor"/><p align="center"><sub><b>Avatar editor</b> with live previews</sub></p></td>
+    <td><img src="assets/auth-light.png" alt="Create account page"/><p align="center"><sub><b>Sign up</b> / sign in</sub></p></td>
+  </tr>
+</table>
+
+### On your phone
+
+<p align="center">
+  <img src="assets/mobile.png" alt="Four phone screens: landing page, dark dashboard, 3D house with chores, and the calendar agenda" width="100%"/>
+</p>
+
+---
+
+## Quick Start
 
 ```bash
+git clone https://github.com/hikiuzrx/hqhm.git && cd hqhm
 npm install
-cp .env.example .env        # then set DATABASE_URL (Neon Postgres connection string)
-npm run db:migrate          # create the tables (Drizzle migrations in drizzle/)
-npm run dev                 # app + API on http://localhost:5173 (no separate server)
+cp .env.example .env        # set DATABASE_URL to your Neon Postgres connection string
+npm run db:migrate          # create the tables
+npm run dev                 # app + API on http://localhost:5173
 ```
 
-> On this machine the Homebrew `node` binary is broken (missing `libllhttp`). Use the nvm one:
-> `export PATH=~/.nvm/versions/node/v22.22.2/bin:$PATH`
+That's it. There is **no separate server**: in development the API runs inside the Vite dev server, and on Vercel it runs as a serverless function in the same project.
 
-### Deploy (Vercel)
+Open the app, click **Get started** and create your account. Your household starts with a few example chores you can keep, edit or delete.
 
-No separate server: the Vite app is served statically and `api/[[...route]].ts` runs the Hono API as a Vercel serverless function in the same project. Set `DATABASE_URL` in the Vercel project's environment variables, then `vercel --prod`.
+<details>
+<summary><b>Requirements</b></summary>
 
-## Chores
+<br/>
 
-| Feature | Where |
-| --- | --- |
-| Family members, e-mail invites (join link `?invite=…`), "viewing as" | Family page |
-| Groups (e.g. Kids) — assign together or taking turns | Family page |
-| Chores by person / group / area, daily · weekly · monthly · once | Chores page (click a room in 3D to filter by area) |
-| Clean days: pick people + areas, areas split between them | Chores / Calendar |
-| Month calendar with completion tracking | Calendar page |
+| | Requirement | Why |
+|---|---|---|
+| ✅ | **Node.js 20+** | Vite 8, TypeScript 7 |
+| ✅ | **Postgres** ([Neon](https://neon.tech) free tier works) | accounts, chores, activity |
+| ➕ | **Vercel account** | one-command deploy |
 
-Data lives in Neon Postgres (`server/db/schema.ts`). The browser applies each change immediately and sends the same action to `POST /api/actions`; `GET /api/state` loads the household.
+✅ required · ➕ optional
 
-## Structure
+</details>
+
+<details>
+<summary><b>Deploy to Vercel</b></summary>
+
+<br/>
+
+```bash
+vercel link                                   # once
+vercel env add DATABASE_URL production        # paste the Neon connection string
+vercel deploy --prod
+```
+
+`vercel.json` serves the SPA for every path except `/api/*`, which goes to `api/[[...route]].ts` (the Hono app).
+
+</details>
+
+---
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | App and API with hot reload |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run lint` | Lint with oxlint |
+| `npm run db:generate` | Create a migration from `server/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations in `drizzle/` |
+| `npm run db:studio` | Browse the database in Drizzle Studio |
+
+---
+
+## How it works
 
 ```
-server/                  # Hono API + Drizzle schema (Neon Postgres); runs inside Vite in dev, as api/ on Vercel
-drizzle/                 # generated SQL migrations
+Browser (React 19 + three.js)                 Vercel function (Hono)              Neon Postgres
+┌──────────────────────────────┐   cookie    ┌──────────────────────────┐  SQL   ┌──────────────┐
+│ landing · auth · dashboard   │ ──────────▶ │ /api/auth/*   sessions   │ ─────▶ │ users        │
+│ 3D house · calendar · family │  /api/*     │ /api/state    load house │        │ sessions     │
+│ optimistic store ◀── actions │ ◀────────── │ /api/actions  apply edit │        │ households … │
+└──────────────────────────────┘             └──────────────────────────┘        └──────────────┘
+```
+
+- **Optimistic updates:** every change is applied in the browser first, then sent to the API as the same action, so ticking a chore feels instant. A per-user copy is cached in `localStorage` so the app opens immediately.
+- **Accounts:** passwords are hashed with scrypt; the session cookie is `HttpOnly`, `SameSite=Lax` and `Secure` on HTTPS, and only a SHA-256 of its token is stored. Every data request is scoped to the signed-in user's household.
+- **Invites:** an invite creates a member with a private token. Whoever signs up through that link becomes that member; the link works once.
+- **Page transitions:** the [View Transitions API](https://developer.mozilla.org/docs/Web/API/View_Transitions_API) slides pages in the direction you navigate; browsers without it just switch instantly.
+
+<details>
+<summary><b>Project structure</b></summary>
+
+<br/>
+
+```
+api/[[...route]].ts      Vercel function → Hono app
+server/
+  app.ts                 routes: auth, invites, state, actions
+  auth.ts                scrypt passwords, sessions, sign-up / sign-in
+  store.ts               load a household, apply actions (scoped by household)
+  db/schema.ts           Drizzle tables
+drizzle/                 SQL migrations
 src/
-  data/house.ts          # rooms (floor areas in metres), floor materials, devices; route notes from the video
-  state/home.tsx         # reducer store: device toggles/levels, scenes (Home/Away/Night), selection, stats
-  scene/
-    House3D.tsx          # canvas, Exterior / Ground / First views, dollhouse cut-away, lights, markers, labels
-    HouseModel.tsx       # the architecture: walls with door/window openings, granite U-stair, facade, courtyard, furniture
-    furniture.tsx        # sofas, beds, kitchens, wardrobes, bathroom fixtures, doors, windows, roll-up shutter…
-    primitives.tsx       # Box (world-scaled UVs), Wall (splits around openings), CutAway
-    materials.ts / textures.ts  # procedural materials: courtyard terrazzo, granite, stone cladding, slate, wave panel, woods
-  chores/                # chore domain (types, recurrence, store, dialogs, Chores/Calendar/Family pages)
-  components/
-    Dashboard.tsx        # side panel: scenes, Overview (KPIs, power meter, rooms) and Room tabs, floor switcher
-    DeviceRow.tsx        # per-device card: Base UI Switch + Slider
+  App.tsx                routing: landing · /login · /signup · /app
+  landing/               landing page
+  auth/                  auth provider + sign-in / sign-up page
+  dashboard/             personal dashboard, KPIs, big calendar, activity grid & feed
+  chores/                chore store, chores / calendar / family pages, dialogs
+  avatar/                SVG avatars + editor
+  scene/                 3D house (three.js / react-three-fiber)
+  brand/                 logo
+  glass.css              liquid-glass theme, transitions, responsive layout
 ```
 
-## Editing the house
+</details>
 
-The layout was read from a 1 fps pass over the walkthrough video; sizes are **estimates**. Room floor areas live in `src/data/house.ts`, walls/openings/furniture in `src/scene/HouseModel.tsx` (same metre grid — see the header of `src/data/house.ts`; the ground floor follows the owner's hand sketch). Open a view directly with `?view=0` (ground) or `?view=1` (first floor).
+<details>
+<summary><b>Data model</b></summary>
 
-## Next steps
+<br/>
 
-- Connect real devices (MQTT / Home Assistant / Zigbee2MQTT) in place of the in-memory reducer
-- Add per-room energy history charts
-- Add authentication and multiple users
-- Replace the box model with a scanned or glTF mesh of the house
+| Table | Holds |
+|---|---|
+| `households` | one per home |
+| `users` | logins: e-mail, scrypt hash, household, member |
+| `sessions` | SHA-256 of the session token, expiry |
+| `members` | family members (name, role, colour, avatar, invite token) |
+| `groups` | named groups of members |
+| `chores` | title, room, assignment (person / group, together or rotating), repeat, minutes |
+| `completions` | who finished which chore on which day |
+| `clean_days` | planned clean days with participants and per-room tasks |
+| `activities` | the activity log behind the feed, grid and streaks |
+
+</details>
+
+---
+
+<div align="center">
+<img src="assets/logo.svg" width="48" alt=""/>
+<br/>
+<sub>Made for homes that share the work.</sub>
+</div>
