@@ -18,8 +18,8 @@ const DEVICE_COLORS: Record<Device['kind'], string> = {
   camera: '#f45b8c',
 }
 
-/** Building + yard span x 0..12, z -1.5..23.5; keep the house near the origin. */
-const OFFSET: [number, number, number] = [-6, 0, -7.5]
+/** Site spans x 0..19 (house x 0..12 + passage to the gate), z 0..14.6. */
+const OFFSET: [number, number, number] = [-8, 0, -7.3]
 
 function RoomFloor({ room, interactive }: { room: Room; interactive: boolean }) {
   const { dispatch, selectedRoomId } = useHome()
@@ -123,9 +123,9 @@ function RoomTag({ room }: { room: Room }) {
 
 /** Camera presets per view; applied whenever the view changes. */
 const VIEWS: Record<string, { pos: [number, number, number]; target: [number, number, number] }> = {
-  all: { pos: [17, 20, 31], target: [-1, 1.5, 4] },
-  '0': { pos: [5, 22, 13], target: [0.5, 0, -2.5] },
-  '1': { pos: [5, 25, 12.5], target: [0.5, 3.2, -3] },
+  all: { pos: [16, 19, 24], target: [0, 1.5, 0.5] },
+  '0': { pos: [2, 23, 13], target: [-1.5, 0, -0.8] },
+  '1': { pos: [2, 26, 12.5], target: [-1.5, 3.2, -1] },
 }
 
 function CameraRig({ view }: { view: string }) {

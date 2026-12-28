@@ -7,9 +7,11 @@
  *    open-air "sun patio" light well in its north-west corner (x 0..4.2, z 0..1.35).
  *  - Bedroom wing x 0..5.3, z 6.8..11.5.
  *  - Stair hall x 9..12, z 2.3..6.8, entered from the yard on its south face.
- *  - Yard: a passage east of the wing (x 4.9..12, z 6.8..11.5) opening onto the courtyard
- *    (z 11.5..16.9, garage annex in its west corner) and the narrow arm to the street gate
- *    (x 0..3.2, z 16.9..23.9).
+ *  - South block x 0..12, z 11.5..14.6: the garage (x 0..4.5, shutter facing east) and an
+ *    open covered area in front of it (x 4.5..12) under the first floor, with a pillar.
+ *  - Yard (IMG_6400.MOV): x 5.3..12, z 6.8..11.5 between the wing and the east boundary
+ *    wall; it meets the covered area, from which the narrower passage runs east
+ *    (x 12..19, z 11.5..14.6) to the street gate — the two form the L.
  *
  * Ground-floor flat (sketch): door on the stair-hall wall; fridge in the corner and the shoe
  * shelf by the door; freezer + modem shelf against the bathroom wall, which only sticks out
@@ -74,17 +76,19 @@ const light = (id: string, name = 'Ceiling spots', level = 80): Device => ({
 export const ROOMS: Room[] = [
   // ── Outside ─────────────────────────────────────────────────
   {
-    id: 'courtyard', name: 'Courtyard & passage', floor: 0, outdoor: true, floorMat: 'courtyard',
-    areas: [[4.9, 6.8, 7.1, 1.8], [5.3, 8.6, 6.7, 2.9], [3.6, 11.5, 8.4, 5.4], [0, 14.1, 3.6, 2.8], [0, 16.9, 3.2, 7]],
+    id: 'courtyard', name: 'Yard, covered area & passage', floor: 0, outdoor: true, floorMat: 'courtyard',
+    // yard between the bedroom wing and the east boundary wall · covered area in front of the
+    // garage under the first floor · narrow passage running east to the street gate
+    areas: [[5.3, 6.8, 6.7, 4.7], [4.9, 6.8, 0.4, 1.8], [4.5, 11.5, 7.5, 3.1], [12, 11.5, 7, 3.1]],
     color: '#b9bcc2', temperature: 14, humidity: 62,
     devices: [
-      light('courtyard-light', 'Wall lamp'),
+      light('courtyard-light', 'Covered-area lamp'),
       { id: 'courtyard-cam', name: 'Gate camera', kind: 'camera', on: true, watts: 6 },
       { id: 'gate-lock', name: 'Street gate', kind: 'lock', on: true, watts: 2 },
     ],
   },
   {
-    id: 'garage', name: 'Garage', floor: 0, areas: [[0, 11.5, 3.6, 2.6]], floorMat: 'roof',
+    id: 'garage', name: 'Garage', floor: 0, areas: [[0, 11.5, 4.5, 3.1]], floorMat: 'roof',
     color: '#8d9096', temperature: 15, humidity: 58,
     devices: [
       light('garage-light', 'Strip light', 100),
@@ -226,18 +230,21 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'bedroom-1', name: 'Bedroom (balcony)', floor: 1, areas: [[0, 9.1, 3.9, 2.4]], floorMat: 'creamTiles',
+    id: 'bedroom-1', name: 'Bedroom (single bed)', floor: 1, areas: [[0, 9.1, 3.9, 5.5]], floorMat: 'creamTiles',
     color: '#e2dcd2', temperature: 20, humidity: 46,
     devices: [
       light('bedroom-1-light'),
       light('bedroom-1-wall', 'Wall lamps', 40),
-      { id: 'bedroom-1-shutter', name: 'Balcony shutter', kind: 'shutter', on: true, level: 100, watts: 0 },
+      { id: 'bedroom-1-shutter', name: 'Window shutter', kind: 'shutter', on: true, level: 100, watts: 0 },
     ],
   },
   {
-    id: 'balcony', name: 'Balcony', floor: 1, areas: [[0, 11.5, 3.9, 1.4]], floorMat: 'creamTiles', outdoor: true,
-    color: '#e9d9a6', temperature: 13, humidity: 63,
-    devices: [light('balcony-light', 'Wall lamp')],
+    id: 'upper-room', name: 'Room over the covered area', floor: 1, areas: [[3.9, 11.5, 8.1, 3.1]], floorMat: 'creamTiles',
+    color: '#d8d2c6', temperature: 19, humidity: 48,
+    devices: [
+      light('upper-room-light'),
+      { id: 'upper-room-shutter', name: 'Window shutters', kind: 'shutter', on: true, level: 60, watts: 0 },
+    ],
   },
 ]
 
