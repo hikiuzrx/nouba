@@ -1,208 +1,467 @@
-import { ArrowRight, Box, CalendarDays, Check, Flame, Mail, Moon, Palette, Repeat, Sparkles, Users } from 'lucide-react'
-import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { ArrowRight, RotateCw, Shuffle } from 'lucide-react'
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AvatarSvg } from '../avatar/AvatarSvg'
-import { defaultAvatar } from '../avatar/types'
+import { defaultAvatar, randomAvatar, type AvatarConfig } from '../avatar/types'
 import { Logo } from '../brand/Logo'
 import { navigate } from '../router'
 import { HomeProvider } from '../state/home'
 import { ThemeToggle } from '../theme'
+import './landing.css'
 
 const House3D = lazy(() => import('../scene/House3D').then((m) => ({ default: m.House3D })))
 
-const FACES = ['ramzi', 'lina', 'yanis', 'sara', 'adam', 'maya']
+/* ── demo family ──────────────────────────────────────────────────────────── */
+const FAMILY = [
+  { id: 'lina', name: 'Lina', color: '#e8552d' },
+  { id: 'yanis', name: 'Yanis', color: '#2f7d55' },
+  { id: 'sara', name: 'Sara', color: '#3b5bdb' },
+  { id: 'adam', name: 'Adam', color: '#b7791f' },
+] as const
+type Person = (typeof FAMILY)[number]
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const todayIdx = (new Date().getDay() + 6) % 7 // Monday = 0
+
+/** who does what on each weekday: dishes rotate daily, the rest on set days */
+const ROTA: { chore: string; on: (d: number) => Person | null }[] = [
+  { chore: 'Dishes', on: (d) => FAMILY[(d + 4 - todayIdx + 1) % 4] }, // Yanis tonight
+  { chore: 'Trash', on: (d) => (d === 0 || d === 3 ? FAMILY[d === 0 ? 3 : 0] : null) },
+  { chore: 'Plants', on: (d) => (d === 1 || d === 4 ? FAMILY[d === 1 ? 0 : 1] : null) },
+  { chore: 'Bathroom', on: (d) => (d === 2 ? FAMILY[2] : null) },
+  { chore: 'Hoover', on: (d) => (d === 5 ? FAMILY[3] : d === 6 ? FAMILY[1] : null) },
+]
+
+/* ── small helpers ────────────────────────────────────────────────────────── */
+
+/** Adds .is-in once the element scrolls into view (one-shot). */
+function useReveal<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (!('IntersectionObserver' in window)) return el.classList.add('is-in')
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect() } }, { threshold: 0.18 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return ref
+}
+
+function Reveal({ children, className = '', as: Tag = 'section', id }: { children: ReactNode; className?: string; as?: 'section' | 'div'; id?: string }) {
+  const ref = useReveal<HTMLElement>()
+  return <Tag ref={ref as never} id={id} className={`l-reveal ${className}`}>{children}</Tag>
+}
+
+/** Paper card that tilts a little toward the pointer. */
+function Tilt({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const move = (e: React.PointerEvent) => {
+    const el = ref.current
+    if (!el || e.pointerType !== 'mouse') return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5
+    const y = (e.clientY - r.top) / r.height - 0.5
+    el.style.setProperty('--rx', `${(-y * 5).toFixed(2)}deg`)
+    el.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`)
+  }
+  const leave = () => { ref.current?.style.removeProperty('--rx'); ref.current?.style.removeProperty('--ry') }
+  return <div ref={ref} className={`l-tilt ${className}`} style={style} onPointerMove={move} onPointerLeave={leave}>{children}</div>
+}
+
+/** A hand-drawn tick that draws itself in. */
+function Tick({ on, delay = 0 }: { on: boolean; delay?: number }) {
+  return (
+    <svg className={`l-tick${on ? ' is-on' : ''}`} viewBox="0 0 24 24" style={{ ['--d' as string]: `${delay}ms` }} aria-hidden="true">
+      <path d="M4.5 12.5 C6.5 14 8.2 16 9.6 18.4 C12.4 12.6 15.8 8.6 20 5.2" />
+    </svg>
+  )
+}
+
+function Face({ p, size = 28, animated = false, config }: { p: Person; size?: number; animated?: boolean; config?: AvatarConfig }) {
+  return (
+    <span className="l-face" style={{ ['--ring' as string]: p.color }} title={p.name}>
+      <AvatarSvg config={config ?? defaultAvatar(p.id)} size={size} animated={animated} />
+    </span>
+  )
+}
+
+/** Headline words slide up one after another. */
+function Words({ text, start = 0 }: { text: string; start?: number }) {
+  return (
+    <>
+      {text.split(' ').map((w, i) => (
+        <Fragment key={i}>
+          <span className="l-word"><span style={{ animationDelay: `${start + i * 70}ms` }}>{w}</span></span>{' '}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+/* ── page ─────────────────────────────────────────────────────────────────── */
 
 export function Landing({ signedIn }: { signedIn: boolean }) {
-  const go = (to: string) => navigate(to)
-  const cta = signedIn ? { label: 'Open my dashboard', to: '/app' } : { label: 'Get started — it’s free', to: '/signup' }
+  const start = () => navigate(signedIn ? '/app' : '/signup')
+  const startLabel = signedIn ? 'Open your house' : 'Start your house'
+  const dishes = ROTA[0]
+  const tonight = dishes.on(todayIdx)!
+  const yesterday = dishes.on((todayIdx + 6) % 7)!
+  const tomorrow = dishes.on((todayIdx + 1) % 7)!
 
   return (
-    <div className="landing">
-      <div className="orbs" aria-hidden="true"><span /><span /><span /><span /></div>
-
-      <header className="land-nav glass">
+    <div className="l-page">
+      <header className="l-nav">
         <Logo onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
-        <nav className="land-links">
-          <a href="#features">Features</a>
-          <a href="#how">How it works</a>
-          <a href="#preview">Preview</a>
+        <nav className="l-links">
+          <a href="#rota">The rota</a>
+          <a href="#house">The house</a>
+          <a href="#saturday">Saturdays</a>
         </nav>
-        <div className="land-actions">
+        <div className="l-nav-end">
           <ThemeToggle />
-          {signedIn ? (
-            <button className="btn btn-primary" onClick={() => go('/app')}>Dashboard <ArrowRight size={15} /></button>
-          ) : (
-            <>
-              <button className="btn btn-ghost hide-sm" onClick={() => go('/login')}>Sign in</button>
-              <button className="btn btn-primary" onClick={() => go('/signup')}>Get started</button>
-            </>
-          )}
+          {!signedIn && <button className="l-btn l-btn-quiet hide-sm" onClick={() => navigate('/login')}>Sign in</button>}
+          <button className="l-btn l-btn-ink" onClick={start}>{startLabel}</button>
         </div>
       </header>
 
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow glass"><Sparkles size={14} /> Smart house · chore planner</span>
-          <h1>
-            Your home,<br />
-            <span className="grad">shared fairly.</span>
+      {/* ── hero ── */}
+      <section className="l-hero">
+        <div className="l-hero-copy">
+          <p className="l-kicker l-fade" style={{ animationDelay: '0ms' }}>{DAY_NAMES[todayIdx]} evening, 7:42 pm</p>
+          <h1 className="l-title">
+            <Words text="Who's doing the" />
+            <br />
+            <span className="l-word"><span className="l-scribble" style={{ animationDelay: '280ms' }}>dishes<svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path d="M3 15 C40 6 90 20 130 11 S200 8 217 14" /></svg></span></span>{' '}
+            <Words text="tonight?" start={350} />
           </h1>
-          <p className="hero-sub">
-            HQHM turns housework into a shared plan. Invite the family, split chores by person, room or group,
-            plan clean days together and watch everyone’s streaks grow — on a 3D model of your actual house.
+          <p className="l-answer l-fade" style={{ animationDelay: '700ms' }}>
+            <span className="l-answer-name"><Face p={tonight} size={36} animated /> <strong>{tonight.name}.</strong></span>{' '}
+            {yesterday.name} did them yesterday and {tomorrow.name} has them tomorrow. Nobody had to keep track.
           </p>
-          <div className="hero-cta">
-            <button className="btn btn-primary btn-lg" onClick={() => go(cta.to)}>{cta.label} <ArrowRight size={17} /></button>
-            {!signedIn && <button className="btn btn-glass btn-lg" onClick={() => go('/login')}>I have an account</button>}
-          </div>
-          <div className="hero-faces">
-            <div className="face-stack">
-              {FACES.slice(0, 5).map((s, i) => (
-                <span key={s} style={{ zIndex: 10 - i }}><AvatarSvg config={defaultAvatar(s)} size={40} animated={i === 0} /></span>
-              ))}
-            </div>
-            <span className="muted">Animated avatars for every family member</span>
+          <p className="l-lede l-fade" style={{ animationDelay: '850ms' }}>
+            HQHM is a chore rota for the whole family. It takes turns for you, splits the big Saturday clean and keeps
+            score without anyone nagging.
+          </p>
+          <div className="l-cta l-fade" style={{ animationDelay: '1000ms' }}>
+            <button className="l-btn l-btn-ink l-btn-lg" onClick={start}>{startLabel} <ArrowRight size={17} /></button>
+            {!signedIn && <button className="l-btn l-btn-line l-btn-lg" onClick={() => navigate('/login')}>I already have one</button>}
           </div>
         </div>
 
-        <div className="hero-visual">
-          <div className="hero-frame glass">
-            <Suspense fallback={<div className="hero-loading"><span className="spinner" /></div>}>
-              <HomeProvider>
-                <House3D showcase />
-              </HomeProvider>
-            </Suspense>
-          </div>
-          <div className="float-card glass fc-1">
-            <span className="fc-check"><Check size={14} /></span>
-            <div>
-              <strong>Wash the dishes</strong>
-              <span className="muted small">Lina · just now</span>
-            </div>
-            <AvatarSvg config={defaultAvatar('lina')} size={34} />
-          </div>
-          <div className="float-card glass fc-2">
-            <Flame size={18} className="fc-flame" />
-            <div>
-              <strong>12-day streak</strong>
-              <span className="muted small">Yanis is on fire</span>
-            </div>
-          </div>
-          <div className="float-card glass fc-3">
-            <div>
-              <strong>🧹 Saturday clean</strong>
-              <span className="muted small">4 people · 6 areas</span>
-            </div>
-            <div className="face-stack sm">
-              {FACES.slice(1, 5).map((s) => <span key={s}><AvatarSvg config={defaultAvatar(s)} size={26} animated={false} /></span>)}
-            </div>
-          </div>
+        <RotaCard />
+      </section>
+
+      <Marquee />
+
+      {/* ── 3 ways to split ── */}
+      <Reveal id="rota" className="l-section">
+        <div className="l-head">
+          <span className="l-num">01</span>
+          <h2>Turns, not arguments.</h2>
+          <p>Every chore belongs to someone, a room or a group. You pick how once, the rota handles every week after.</p>
         </div>
-      </section>
-
-      <section id="features" className="land-section">
-        <SectionHead kicker="Features" title="Everything a busy house needs" sub="Built for families, flatmates and anyone tired of arguing over the dishes." />
-        <div className="feature-grid">
-          <Feature icon={<Users size={20} />} title="Invite the family" text="Send a personal sign-up link by e-mail. Everyone gets their own account, dashboard and avatar." />
-          <Feature icon={<Repeat size={20} />} title="Split it fairly" text="Assign chores to a person, a room or a group — together or taking turns, daily, weekly or monthly." />
-          <Feature icon={<CalendarDays size={20} />} title="Clean days" text="Plan a big clean, pick who joins and HQHM divides the rooms between them automatically." />
-          <Feature icon={<Box size={20} />} title="Your house in 3D" text="Click a room on the 3D model of your home to see exactly what needs doing there." />
-          <Feature icon={<Flame size={20} />} title="Streaks & activity" text="A year-long activity grid, live KPIs and a feed where group chores show everyone who helped." />
-          <Feature icon={<Palette size={20} />} title="Avatars & themes" text="Fully customizable animated avatars, plus light, dark and a warm night mode for late evenings." />
+        <div className="l-ways">
+          <Tilt className="l-paper l-way" style={{ ['--tilt' as string]: '-1deg' }}>
+            <span className="l-way-label">To a person</span>
+            <div className="l-chip"><span>Tidy your room</span><ArrowRight size={14} /><Face p={FAMILY[2]} size={26} /> Sara</div>
+            <p>Daily, weekly on chosen days, or monthly.</p>
+          </Tilt>
+          <Tilt className="l-paper l-way" style={{ ['--tilt' as string]: '0.8deg' }}>
+            <span className="l-way-label">To a group, taking turns</span>
+            <RotationQueue />
+            <p>The group does it in order. Next time, the next person is up.</p>
+          </Tilt>
+          <Tilt className="l-paper l-way" style={{ ['--tilt' as string]: '-0.6deg' }}>
+            <span className="l-way-label">To a room</span>
+            <div className="l-rooms-mini">
+              {['Kitchen', 'Bathroom', 'Courtyard', 'Living room'].map((r, i) => <span key={r} style={{ animationDelay: `${i * 120}ms` }}>{r}</span>)}
+            </div>
+            <p>Click a room on the 3D house to see only its jobs.</p>
+          </Tilt>
         </div>
-      </section>
+      </Reveal>
 
-      <section id="how" className="land-section">
-        <SectionHead kicker="How it works" title="Up and running in a minute" />
-        <ol className="steps">
-          <Step n={1} icon={<Sparkles size={18} />} title="Create your home" text="Sign up — your household starts with a few example chores you can keep or change." />
-          <Step n={2} icon={<Mail size={18} />} title="Invite everyone" text="Add family members on the Family page; each one gets a link to create their account." />
-          <Step n={3} icon={<Check size={18} />} title="Tick things off" text="Everyone sees their own day, ticks chores off and the whole house stays in sync." />
-        </ol>
-      </section>
-
-      <section id="preview" className="land-section">
-        <SectionHead kicker="Preview" title="A dashboard for every member" sub="Live KPIs, a big calendar and a GitHub-style activity grid." />
-        <MiniDashboard />
-      </section>
-
-      <section className="land-cta glass">
-        <div className="cta-faces">
-          {FACES.map((s, i) => <span key={s} style={{ animationDelay: `${i * 0.3}s` }}><AvatarSvg config={defaultAvatar(s)} size={56} /></span>)}
+      {/* ── the house ── */}
+      <Reveal id="house" className="l-section l-house">
+        <div className="l-house-3d">
+          <Suspense fallback={<div className="l-loading">Building the house…</div>}>
+            <HomeProvider>
+              <House3D showcase />
+            </HomeProvider>
+          </Suspense>
+          <span className="l-note l-note-a">drag me</span>
         </div>
-        <h2>Ready for a fairer house?</h2>
-        <p className="muted">Free, private to your household, and works on phone and desktop.</p>
-        <button className="btn btn-primary btn-lg" onClick={() => go(cta.to)}>{cta.label} <ArrowRight size={17} /></button>
-      </section>
+        <div className="l-house-copy">
+          <span className="l-num">02</span>
+          <h2>Every room has a job.</h2>
+          <p>HQHM is built on a 3D model of the actual house, both floors, the courtyard and the garage. Chores live in the rooms they belong to.</p>
+          <ul className="l-inventory">
+            {[
+              ['Kitchen', 'dishes every night, mop on Saturday'],
+              ['Bathroom', 'scrub on Wednesday'],
+              ['Courtyard', 'sweep and mop, weekly'],
+              ['Balcony', 'water the plants Tue and Fri'],
+              ['Bedrooms', 'tidy your own, every day'],
+            ].map(([room, what], i) => (
+              <li key={room} style={{ transitionDelay: `${200 + i * 90}ms` }}><strong>{room}</strong><span className="l-dots" /><span>{what}</span></li>
+            ))}
+          </ul>
+        </div>
+      </Reveal>
 
-      <footer className="land-foot">
+      {/* ── saturday ── */}
+      <Reveal id="saturday" className="l-section">
+        <div className="l-head">
+          <span className="l-num">03</span>
+          <h2>Saturday, 10 am. Big clean.</h2>
+          <p>Pick who's in and which rooms need it. HQHM deals the rooms out evenly so everyone knows their part before the music goes on.</p>
+        </div>
+        <CleanDayDealer />
+      </Reveal>
+
+      {/* ── streaks & avatars ── */}
+      <Reveal className="l-section l-score">
+        <div className="l-score-copy">
+          <span className="l-num">04</span>
+          <h2>Keeps score, quietly.</h2>
+          <p>Everyone gets a dashboard: what's left today, a streak, and a year of work as a grid. Group chores credit everyone who helped.</p>
+          <StreakCounter />
+        </div>
+        <Tilt className="l-paper l-grid-card" style={{ ['--tilt' as string]: '0.6deg' }}>
+          <span className="l-way-label">Lina · the last 20 weeks</span>
+          <ActivityDemo />
+        </Tilt>
+      </Reveal>
+
+      <Reveal className="l-section l-faces-section">
+        <div className="l-head l-head-center">
+          <span className="l-num">05</span>
+          <h2>Everyone gets a face.</h2>
+          <p>Animated avatars you can change down to the eyebrows. Go on, click one.</p>
+        </div>
+        <AvatarPlayground />
+      </Reveal>
+
+      {/* ── end ── */}
+      <Reveal className="l-end">
+        <Tilt className="l-paper l-end-card" style={{ ['--tilt' as string]: '-1.2deg' }}>
+          <span className="l-magnet" aria-hidden="true" />
+          <h2>Put the rota on the fridge.</h2>
+          <p>Free for your household. Works on phones and laptops. Takes a minute to set up.</p>
+          <button className="l-btn l-btn-ink l-btn-lg" onClick={start}>{startLabel} <ArrowRight size={17} /></button>
+        </Tilt>
+      </Reveal>
+
+      <footer className="l-foot">
         <Logo size={24} />
-        <span className="muted small"><Moon size={12} /> Made for homes that share the work · {new Date().getFullYear()}</span>
+        <span>Made for homes that share the work.</span>
       </footer>
     </div>
   )
 }
 
-function SectionHead({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+/* ── hero rota card (interactive) ─────────────────────────────────────────── */
+
+function RotaCard() {
+  // past days are done; today's jobs can be ticked by the visitor
+  const [ticked, setTicked] = useState<Record<string, boolean>>({})
+  const todays = ROTA.filter((r) => r.on(todayIdx))
+  const done = todays.filter((r) => ticked[r.chore]).length
+
   return (
-    <header className="sec-head">
-      <span className="kicker">{kicker}</span>
-      <h2>{title}</h2>
-      {sub && <p className="muted">{sub}</p>}
-    </header>
+    <Tilt className="l-paper l-rota" style={{ ['--tilt' as string]: '1.6deg' }}>
+      <span className="l-tape" aria-hidden="true" />
+      <header className="l-rota-head">
+        <strong>This week</strong>
+        <span className={`l-rota-count${done === todays.length && done > 0 ? ' is-all' : ''}`} key={done}>
+          {done === todays.length && done > 0 ? 'All done tonight 🎉' : `${done} of ${todays.length} done tonight`}
+        </span>
+      </header>
+      <table className="l-rota-table">
+        <thead>
+          <tr>
+            <th />
+            {DAYS.map((d, i) => <th key={d} className={i === todayIdx ? 'is-today' : ''}>{d.slice(0, 2)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {ROTA.map((row, r) => (
+            <tr key={row.chore}>
+              <th>{row.chore}</th>
+              {DAYS.map((_, d) => {
+                const who = row.on(d)
+                const past = d < todayIdx
+                const isToday = d === todayIdx
+                const on = past || (isToday && !!ticked[row.chore])
+                return (
+                  <td key={d} className={`${isToday ? 'is-today' : ''}${d > todayIdx ? ' is-future' : ''}`}>
+                    {who && (
+                      <button
+                        className={`l-cell${on ? ' is-done' : ''}`}
+                        disabled={!isToday}
+                        onClick={() => setTicked((t) => ({ ...t, [row.chore]: !t[row.chore] }))}
+                        aria-label={`${row.chore}, ${who.name}${isToday ? (on ? ', done' : ', tap to tick') : ''}`}
+                        style={{ animationDelay: `${300 + (r * 7 + d) * 28}ms` }}
+                      >
+                        <Face p={who} size={24} />
+                        <Tick on={on} delay={past ? 900 + (r * 7 + d) * 30 : 0} />
+                      </button>
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="l-hand l-rota-hint">← tap tonight's jobs</p>
+    </Tilt>
   )
 }
 
-function Feature({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+/* ── marquee of chores ────────────────────────────────────────────────────── */
+
+function Marquee() {
+  const items = ['Wash the dishes', 'Take out the trash', 'Water the plants', 'Scrub the bathroom', 'Hoover the stairs', 'Mop the courtyard', 'Fold the laundry', 'Tidy your room', 'Wipe the fridge', 'Sweep the garage']
   return (
-    <article className="feature glass hoverable">
-      <span className="feature-icon">{icon}</span>
-      <h3>{title}</h3>
-      <p className="muted">{text}</p>
-    </article>
+    <div className="l-marquee" aria-hidden="true">
+      <div className="l-marquee-track">
+        {[...items, ...items].map((t, i) => <span key={i}>{t}<i>✓</i></span>)}
+      </div>
+    </div>
   )
 }
 
-function Step({ n, icon, title, text }: { n: number; icon: ReactNode; title: string; text: string }) {
+/* ── rotation queue: whoever's up moves to the back ───────────────────────── */
+
+function RotationQueue() {
+  const [order, setOrder] = useState<Person[]>([FAMILY[1], FAMILY[0], FAMILY[3]])
+  useEffect(() => {
+    const id = setInterval(() => setOrder((o) => [...o.slice(1), o[0]]), 2200)
+    return () => clearInterval(id)
+  }, [])
   return (
-    <li className="step glass hoverable">
-      <span className="step-n">{n}</span>
-      <span className="step-icon">{icon}</span>
-      <h3>{title}</h3>
-      <p className="muted">{text}</p>
-    </li>
+    <div className="l-queue">
+      <span className="l-queue-chore">Dishes</span>
+      <div className="l-queue-row">
+        {order.map((p, i) => (
+          <span key={p.id} className={`l-queue-item${i === 0 ? ' is-up' : ''}`} style={{ transform: `translateX(${i * 46}px)` }}>
+            <Face p={p} size={34} animated={i === 0} />
+            {i === 0 && <em>up now</em>}
+          </span>
+        ))}
+      </div>
+      <RotateCw size={14} className="l-queue-icon" />
+    </div>
   )
 }
 
-/** Static preview of the member dashboard (no data needed). */
-function MiniDashboard() {
+/* ── clean-day dealer ─────────────────────────────────────────────────────── */
+
+const ROOMS = ['Kitchen', 'Living room', 'Bathroom', 'Stairs', 'Courtyard', 'Bedrooms', 'Balcony', 'Garage']
+
+function CleanDayDealer() {
+  const [round, setRound] = useState(0)
+  const [who, setWho] = useState<string[]>(FAMILY.map((p) => p.id))
+  const people = FAMILY.filter((p) => who.includes(p.id))
+  // same rule as the app: rooms go round-robin; a re-deal starts from someone else
+  const rooms = useMemo(() => ROOMS.map((_, i) => ROOMS[(i * 3 + round) % ROOMS.length]), [round])
+  const hands = people.map((p, i) => ({ p, rooms: rooms.filter((_, r) => r % people.length === (i + round) % people.length) }))
+
+  return (
+    <div className="l-dealer">
+      <div className="l-dealer-bar">
+        <span className="l-way-label">Who's in?</span>
+        <div className="l-dealer-who">
+          {FAMILY.map((p) => (
+            <button key={p.id} className={`l-toggle${who.includes(p.id) ? ' is-on' : ''}`} onClick={() => setWho((w) => (w.includes(p.id) ? (w.length > 1 ? w.filter((x) => x !== p.id) : w) : [...w, p.id]))}>
+              <Face p={p} size={24} /> {p.name}
+            </button>
+          ))}
+        </div>
+        <button className="l-btn l-btn-line" onClick={() => setRound((r) => r + 1)}><Shuffle size={15} /> Deal again</button>
+      </div>
+      <div className="l-hands" style={{ gridTemplateColumns: `repeat(${people.length}, minmax(0, 1fr))` }}>
+        {hands.map(({ p, rooms: rs }, i) => (
+          <div key={p.id} className="l-hand-col">
+            <div className="l-hand-who"><Face p={p} size={40} animated /> <strong>{p.name}</strong><span>{rs.length} rooms</span></div>
+            {rs.map((room, j) => (
+              <span key={`${round}-${who.join()}-${room}`} className="l-card" style={{ animationDelay: `${(j * people.length + i) * 70}ms`, ['--c' as string]: p.color, ['--r' as string]: `${((i + j) % 3) - 1}deg` }}>
+                {room}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ── streak + activity demo ───────────────────────────────────────────────── */
+
+function StreakCounter() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      let v = 0
+      const id = setInterval(() => { v++; setN(v); if (v >= 14) clearInterval(id) }, 70)
+    }, { threshold: 0.6 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <div className="l-streak" ref={ref}>
+      <span className="l-streak-n">{n}</span>
+      <span className="l-streak-l">day streak<br /><em className="l-hand">and counting</em></span>
+    </div>
+  )
+}
+
+function ActivityDemo() {
   const cells = useMemo(() => {
-    let x = 7
-    return Array.from({ length: 26 * 7 }, (_, i) => {
+    let x = 11
+    return Array.from({ length: 20 * 7 }, (_, i) => {
       x = (x * 9301 + 49297) % 233280
       const r = x / 233280
-      const recent = i / (26 * 7)
-      return r < 0.25 ? 0 : Math.min(4, Math.ceil(r * 4 * (0.4 + recent)))
+      const recent = i / 140
+      return r < 0.22 - recent * 0.15 ? 0 : Math.min(4, 1 + Math.floor(r * 4 * (0.45 + recent * 0.7)))
     })
   }, [])
   return (
-    <div className="mini-dash glass">
-      <div className="mini-hero">
-        <AvatarSvg config={defaultAvatar('ramzi')} size={72} />
-        <div>
-          <span className="muted small">Good evening</span>
-          <strong className="mini-name">Ramzi</strong>
-          <span className="muted small">1 of 3 chores left today</span>
-        </div>
-        <div className="mini-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" /><circle cx="18" cy="18" r="15" className="arc" /></svg><strong>67%</strong></div>
-      </div>
-      <div className="mini-kpis">
-        {[['Finished today', '2'], ['Still to do', '1'], ['Day streak', '12 days'], ['This week', '17']].map(([l, v]) => (
-          <div key={l} className="mini-kpi"><span className="muted small">{l}</span><strong>{v}</strong></div>
-        ))}
-      </div>
-      <div className="mini-grid">
-        {cells.map((l, i) => <span key={i} className={`agrid-cell l${l}`} />)}
-      </div>
+    <div className="l-agrid">
+      {cells.map((l, i) => <span key={i} className={`l-ag l${l}`} style={{ transitionDelay: `${Math.floor(i / 7) * 35 + (i % 7) * 12}ms` }} />)}
+    </div>
+  )
+}
+
+/* ── avatar playground ────────────────────────────────────────────────────── */
+
+function AvatarPlayground() {
+  const [faces, setFaces] = useState<AvatarConfig[]>(() => ['lina', 'yanis', 'sara', 'adam', 'maya', 'omar'].map(defaultAvatar))
+  const [spin, setSpin] = useState<number | null>(null)
+  return (
+    <div className="l-faces">
+      {faces.map((f, i) => (
+        <button
+          key={i}
+          className={`l-face-btn${spin === i ? ' is-spin' : ''}`}
+          onClick={() => {
+            setSpin(i)
+            setTimeout(() => setFaces((fs) => fs.map((x, j) => (j === i ? randomAvatar() : x))), 180)
+            setTimeout(() => setSpin(null), 520)
+          }}
+          aria-label="Give this avatar a new look"
+          style={{ animationDelay: `${i * 0.4}s` }}
+        >
+          <AvatarSvg config={f} size={i % 2 ? 92 : 108} />
+        </button>
+      ))}
     </div>
   )
 }

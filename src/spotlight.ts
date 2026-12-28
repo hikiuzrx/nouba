@@ -3,7 +3,7 @@
  * hovered surface) into --mx / --my, which the glass background uses for a soft highlight.
  * One passive listener for the whole page; nothing runs on touch devices.
  */
-const SELECTOR = '.glass, .card, .dash-hero, .kpi2, .feature, .step, .member-card, .group-card, .bcal-agenda, .calendar'
+const SELECTOR = '.glass, .card, .dash-hero, .kpi2, .member-card, .group-card, .bcal-agenda, .calendar'
 
 export function installSpotlight() {
   if (!window.matchMedia?.('(hover: hover)').matches) return
