@@ -149,7 +149,8 @@ function CameraRig({ view }: { view: string }) {
   return null
 }
 
-export function House3D() {
+/** `showcase`: transparent background, slow auto-rotate, no zoom — for the landing page. */
+export function House3D({ showcase = false }: { showcase?: boolean } = {}) {
   const { rooms, floorView, dispatch } = useHome()
   const scene = SCENE[useTheme().theme]
   const exterior = floorView === 'all'
@@ -163,10 +164,11 @@ export function House3D() {
       shadows
       dpr={[1, 2]}
       camera={{ position: VIEWS.all.pos, fov: 38, near: 0.1, far: 300 }}
+      gl={{ alpha: showcase }}
       onPointerMissed={() => dispatch({ type: 'select', roomId: null })}
     >
-      <color attach="background" args={[scene.bg]} />
-      <fog attach="fog" args={[scene.fog, 60, 140]} />
+      {!showcase && <color attach="background" args={[scene.bg]} />}
+      {!showcase && <fog attach="fog" args={[scene.fog, 60, 140]} />}
       <hemisphereLight args={['#dfe9ff', '#3a3630', exterior ? 1.1 : 0.9]} />
       <directionalLight
         position={[18, 30, 22]}
@@ -193,12 +195,23 @@ export function House3D() {
       <CameraRig view={String(floorView)} />
       <ambientLight intensity={exterior ? 0.15 : 0.45} />
       {/* street / ground */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.21, 0]} receiveShadow>
-        <planeGeometry args={[200, 200]} />
-        <meshStandardMaterial color={scene.ground} roughness={1} />
-      </mesh>
+      {showcase ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.21, 0]} receiveShadow>
+          <circleGeometry args={[16, 64]} />
+          <shadowMaterial opacity={0.18} />
+        </mesh>
+      ) : (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.21, 0]} receiveShadow>
+          <planeGeometry args={[200, 200]} />
+          <meshStandardMaterial color={scene.ground} roughness={1} />
+        </mesh>
+      )}
       <OrbitControls
         makeDefault
+        autoRotate={showcase}
+        autoRotateSpeed={0.6}
+        enableZoom={!showcase}
+        enablePan={!showcase}
         maxPolarAngle={Math.PI / 2.08}
         minDistance={6}
         maxDistance={70}
