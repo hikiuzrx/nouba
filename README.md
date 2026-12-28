@@ -130,7 +130,7 @@ vercel env add DATABASE_URL production        # paste the Neon connection string
 vercel deploy --prod
 ```
 
-`vercel.json` serves the SPA for every path except `/api/*`, which goes to `api/[[...route]].ts` (the Hono app).
+`vercel.json` serves the SPA for every path except `/api/*`, which goes to `api/index.ts` (the Hono app).
 
 </details>
 
@@ -172,7 +172,7 @@ Browser (React 19 + three.js)                 Vercel function (Hono)            
 <br/>
 
 ```
-api/[[...route]].ts      Vercel function → Hono app
+api/index.ts             Vercel function → Hono app (all /api/* is rewritten here)
 server/
   app.ts                 routes: auth, invites, state, actions
   auth.ts                scrypt passwords, sessions, sign-up / sign-in

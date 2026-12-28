@@ -4,7 +4,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /**
  * Serve the API from the Vite dev server, so `npm run dev` runs the whole app.
- * In production the same Hono app runs as a Vercel function (api/[[...route]].ts) —
+ * In production the same Hono app runs as a Vercel function (api/index.ts) —
  * there is no separate server to host.
  */
 function api(): Plugin {
