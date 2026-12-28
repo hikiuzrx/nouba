@@ -182,12 +182,12 @@ export const ROOMS: Room[] = [
     ],
   },
   {
-    id: 'entry-f', name: 'Entrance hall', floor: 1, areas: [[4.2, 1.35, 3.9, 1.25], [5.4, 0, 2.7, 1.35]], floorMat: 'creamTiles',
+    id: 'entry-f', name: 'Entrance hall', floor: 1, areas: [[4.2, 0, 3.9, 1.45], [4.2, 1.45, 2.7, 1.15]], floorMat: 'creamTiles',
     color: '#c8c8c8', temperature: 19, humidity: 50,
     devices: [light('entry-f-light')],
   },
   {
-    id: 'wc', name: 'Toilet', floor: 1, areas: [[4.2, 0, 1.2, 1.35]], floorMat: 'slate',
+    id: 'wc', name: 'Toilet', floor: 1, areas: [[6.9, 1.45, 1.2, 1.15]], floorMat: 'slate',
     color: '#5f6165', temperature: 19, humidity: 60,
     devices: [light('wc-light', 'Light', 100)],
   },

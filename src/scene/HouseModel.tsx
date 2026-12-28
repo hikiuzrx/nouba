@@ -286,7 +286,8 @@ function GroundFloor({ cut }: { cut: boolean }) {
 
 // ─────────────────────────────────────────────────────────────────────────
 // First floor — the owner's sketch
-//  north: sun patio (open to the sky) · toilet beside it · entrance hall (stairs arrive here)
+//  north: sun patio (open to the sky) · entrance hall (stairs arrive here) with the toilet
+//         door right beside the flat door
 //  west: living room (table, corner shelf, bookshelves + TV wall, mid couch, low table,
 //        small + big couch backed by a slotted partition, sideboard along the bottom)
 //  east of the partition: corridor along the yard-side windows; kitchen above the yard
@@ -299,8 +300,7 @@ function FirstFloor({ cut }: { cut: boolean }) {
     <group>
       {/* ── exterior walls ── */}
       <CutAway normal={[0, 0, -1]} point={[6, F + 1.5, 0]} enabled={cut}>
-        <Wall a={[4.2, 0]} b={[5.4, 0]} y={y} h={HF} t={EXT} outer="slate" inner="stone" />
-        <Wall a={[5.4, 0]} b={[SE, 0]} y={y} h={HF} t={EXT} outer="paint" inner="stone" />
+        <Wall a={[4.2, 0]} b={[SE, 0]} y={y} h={HF} t={EXT} outer="paint" inner="stone" />
       </CutAway>
       <CutAway normal={[-1, 0, 0]} point={[0, F + 1.5, 7]} enabled={cut}>
         <Wall a={[0, 1.35]} b={[0, 7.9]} y={y} h={HF} t={EXT} outer="stucco" inner="stone" />
@@ -349,15 +349,19 @@ function FirstFloor({ cut }: { cut: boolean }) {
       {/* sun patio continues up (open to the sky) */}
       <Wall a={[0, 1.35]} b={[4.2, 1.35]} y={y} h={HF} t={0.2} outer="stucco" inner="stone" openings={[op(1.4, 1.4, 1.0, 2.2)]} />
       <WindowIn along="x" line={1.35} from={1.4} w={1.4} y={y} bottom={1.0} top={2.2} out={-1} />
-      <Wall a={[4.2, 0]} b={[4.2, 1.35]} y={y} h={HF} t={0.2} outer="slate" inner="stone" openings={[op(0.4, 0.5, 1.5, 2.1)]} />
+      <Wall a={[4.2, 0]} b={[4.2, 1.35]} y={y} h={HF} t={0.2} outer="paint" inner="stone" openings={[op(0.4, 0.5, 1.5, 2.1)]} />
       <WindowIn along="z" line={4.2} from={0.4} w={0.5} y={y} bottom={1.5} top={2.1} out={1} shutter={0} />
 
-      {/* ── toilet + entrance hall (door from the landing) ── */}
-      <Wall a={[5.4, 0]} b={[5.4, 1.35]} y={y} h={HF} t={INT} outer="paint" inner="slate" />
-      <Wall a={[4.2, 1.35]} b={[5.4, 1.35]} y={y} h={HF} t={INT} outer="paint" inner="slate" openings={[op(0.3, 0.7, 0, 2.05)]} />
-      <DoorIn along="x" line={1.35} from={4.5} w={0.7} y={y} h={2.05} kind="pine" swing={-1} />
-      <Wall a={[SX, 0]} b={[SX, 6.8]} y={y} h={HF} t={INT} openings={[op(0.3, 0.9, 0, 2.15)]} />
+      {/* ── entrance hall: the flat door from the landing, and right beside it the toilet door ──
+          the toilet sits in the corner between the landing wall and the kitchen's north wall */}
+      <Wall a={[SX, 0]} b={[SX, 1.45]} y={y} h={HF} t={INT} openings={[op(0.3, 0.9, 0, 2.15)]} />
       <DoorIn along="z" line={SX} from={0.3} w={0.9} y={y} h={2.15} kind="walnut" swing={1} open={1.2} />
+      <Wall a={[SX, 1.45]} b={[SX, 2.6]} y={y} h={HF} t={INT} outer="paint" inner="slate" />
+      <Wall a={[SX, 2.6]} b={[SX, 6.8]} y={y} h={HF} t={INT} />
+      <Wall a={[6.9, 1.45]} b={[SX, 1.45]} y={y} h={HF} t={INT} outer="slate" inner="paint" openings={[op(0.1, 0.65, 0, 2.05)]} />
+      <DoorIn along="x" line={1.45} from={7.0} w={0.65} y={y} h={2.05} kind="pine" swing={1} />
+      <Wall a={[6.9, 1.45]} b={[6.9, 2.6]} y={y} h={HF} t={INT} outer="slate" inner="paint" />
+      <Place p={[7.6, y, 2.3]} q={2}><Toilet /></Place>
       <Place p={[9.7, y, 0.35]}><MirrorCabinet /></Place>
 
       {/* ── living room ── */}
@@ -389,7 +393,8 @@ function FirstFloor({ cut }: { cut: boolean }) {
       {/* ── kitchen above the yard: U of counters under the window, table, fridge ── */}
       {/* open kitchen: only a short wall on its north side by the landing; the U of counters
           is the only boundary toward the corridor / entrance (owner's sketch) */}
-      <Wall a={[5.9, 2.6]} b={[SX, 2.6]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="paint" />
+      <Wall a={[5.9, 2.6]} b={[6.9, 2.6]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="paint" />
+      <Wall a={[6.9, 2.6]} b={[SX, 2.6]} y={y} h={HF} t={INT} outer="kitchenTiles" inner="slate" />
       <Place p={[6.5, y, 6.37]} q={2}><KitchenRun w={3.0} sink /></Place>
       <Place p={[5.28, y, 5.2]} q={1}><KitchenRun w={1.6} oven={false} hob={false} /></Place>
       <Place p={[7.72, y, 5.0]} q={3}><KitchenRun w={2.0} oven={false} hob={false} /></Place>
