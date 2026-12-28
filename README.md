@@ -45,7 +45,7 @@ src/
 
 ## Editing the house
 
-The layout was read from a 1 fps pass over the walkthrough video; sizes are **estimates**. Room floor areas live in `src/data/house.ts`, walls/openings/furniture in `src/scene/HouseModel.tsx` (same metre grid: x 0..12 east, z 0..11 building, 11..16.5 courtyard). Open a view directly with `?view=0` (ground) or `?view=1` (first floor).
+The layout was read from a 1 fps pass over the walkthrough video; sizes are **estimates**. Room floor areas live in `src/data/house.ts`, walls/openings/furniture in `src/scene/HouseModel.tsx` (same metre grid — see the header of `src/data/house.ts`; the ground floor follows the owner's hand sketch). Open a view directly with `?view=0` (ground) or `?view=1` (first floor).
 
 ## Next steps
 
