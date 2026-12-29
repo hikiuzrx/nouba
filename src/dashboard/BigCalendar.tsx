@@ -5,7 +5,7 @@ import { monthGrid, prettyDate, today } from '../chores/dates'
 import { occurrencesBetween } from '../chores/logic'
 import { useChores } from '../chores/store'
 import type { Occurrence } from '../chores/types'
-import { areaName, Avatar, AvatarStack, CheckRow } from '../chores/ui'
+import { areaName, Avatar, AvatarStack, CheckRow, Seg } from '../chores/ui'
 import { ActivityCard } from './ActivityFeed'
 
 /**
@@ -54,10 +54,7 @@ export function BigCalendar({ memberId }: { memberId: string }) {
         <header className="bcal-head">
           <h2>{new Date(cursor.y, cursor.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
           <div className="bcal-tools">
-            <div className="seg seg-sm">
-              <button className={`seg-btn${scope === 'mine' ? ' is-on' : ''}`} onClick={() => setScope('mine')}>Mine</button>
-              <button className={`seg-btn${scope === 'all' ? ' is-on' : ''}`} onClick={() => setScope('all')}>Everyone</button>
-            </div>
+            <Seg value={scope} onChange={setScope} options={[{ value: 'mine', label: 'Mine' }, { value: 'all', label: 'Everyone' }]} />
             <button className="btn btn-sm" onClick={goToday}>Today</button>
             <button className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>
             <button className="icon-btn" onClick={() => shift(1)} aria-label="Next month"><ChevronRight size={18} /></button>

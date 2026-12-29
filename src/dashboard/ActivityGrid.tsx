@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { activityDate, involves, WORK_KINDS } from '../chores/activity'
 import { addDays, parse, prettyDate, today, weekday } from '../chores/dates'
 import type { Activity } from '../chores/types'
@@ -41,8 +41,18 @@ export function ActivityGrid({ activities, memberId, weeks = 52 }: { activities:
     if (el) el.scrollLeft = el.scrollWidth
   }, [weeks])
 
+  // cells wave in column by column once the grid is on screen
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = root.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect() } }, { threshold: 0.2 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   return (
-    <div className="agrid">
+    <div className="agrid" ref={root}>
       <div className="agrid-scroll" ref={scroller}>
         <div className="agrid-months" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(10px, 18px))` }}>
           {months.map((m, i) => <span key={i}>{m}</span>)}
@@ -51,13 +61,14 @@ export function ActivityGrid({ activities, memberId, weeks = 52 }: { activities:
           <div className="agrid-dows"><span>Mon</span><span /><span>Wed</span><span /><span>Fri</span><span /><span /></div>
           <div className="agrid-cols" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(10px, 18px))` }}>
             {columns.map((col, i) => (
-              <div key={i} className="agrid-col">
-                {col.map((d) => {
+              <div key={i} className="agrid-col" style={{ ['--col' as string]: i }}>
+                {col.map((d, r) => {
                   const n = counts.get(d) ?? 0
                   return (
                     <span
                       key={d}
                       className={`agrid-cell l${d > t ? 'x' : level(n)}${d === t ? ' is-today' : ''}`}
+                      style={{ ['--row' as string]: r }}
                       title={`${prettyDate(d)} — ${n} ${n === 1 ? 'task' : 'tasks'} done`}
                     />
                   )

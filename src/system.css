@@ -1,0 +1,160 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Nouba · design system layer
+   One type scale and spacing rhythm for the app and the landing page, a
+   clearer hierarchy (one dominant element per block, quiet labels), and the
+   motion layer: staggered reveals, scroll-linked motion, micro-interactions.
+   Loaded last.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* type scale (≈ 1.25 minor third, rounded) */
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13.5px;
+  --fs-base: 15px;
+  --fs-md: 17px;
+  --fs-lg: 21px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px;
+  --fs-3xl: 54px;
+  --fs-display: clamp(56px, 8.2vw, 116px);
+  --lh-tight: 0.95;
+  --lh-snug: 1.15;
+  --lh-body: 1.55;
+  /* spacing rhythm (4px base) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 72px;
+  /* motion */
+  --ease-out: cubic-bezier(0.2, 0.85, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 0.18s; --dur-2: 0.35s; --dur-3: 0.6s; --dur-4: 0.9s;
+}
+body { font-size: var(--fs-base); line-height: var(--lh-body); }
+
+/* ── type roles ─────────────────────────────────────────────────────────── */
+.muted { font-size: var(--fs-sm); }
+.small, .muted.small { font-size: var(--fs-xs); }
+.empty { font-size: var(--fs-base); }
+/* eyebrow / label: small caps, tracked, quiet */
+.section-title, .kpi2-label, .bcal-dow, .field-label, .field2-label, .l-way-label, .l-kicker {
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted);
+}
+.field2-label { text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); color: var(--text); }
+/* titles */
+.dash-hello h1 { font-size: var(--fs-3xl); line-height: var(--lh-tight); margin: 2px 0 var(--sp-2); }
+.card-head h2, .bcal-head h2 { font-size: var(--fs-xl); line-height: var(--lh-snug); }
+.bcal-agenda h3 { font-size: var(--fs-lg); }
+.chore-title { font-size: var(--fs-base); font-weight: 500; }
+.acard-title { font-size: var(--fs-sm); }
+.kpi2-value { font-size: var(--fs-2xl); }
+.kpi2-hint { font-size: var(--fs-xs); }
+.tag { font-size: var(--fs-2xs); }
+.dash-hello .muted:first-child { font-size: var(--fs-lg); }
+.dash-hello p { font-size: var(--fs-md); color: var(--muted); }
+
+/* ── rhythm & cleaner surfaces ──────────────────────────────────────────── */
+.page-scroll { gap: var(--sp-5); padding: var(--sp-5); }
+.dash { gap: var(--sp-5); }
+.card { padding: var(--sp-5); }
+.card-head { margin-bottom: var(--sp-4); }
+.kpi2-row { gap: var(--sp-4); }
+.kpi2 { padding: var(--sp-5); gap: var(--sp-2); }
+.kpi2::after { opacity: 0.07; }
+.kpi2-top { gap: var(--sp-2); }
+.dash-hero { padding: var(--sp-6); gap: var(--sp-6); }
+.bcal { gap: var(--sp-5); }
+
+/* ── staggered reveal (dashboard) ───────────────────────────────────────── */
+.kpi2-row > * { animation: sys-rise var(--dur-4) var(--ease-out) both; }
+.kpi2-row > :nth-child(2) { animation-delay: 0.06s; }
+.kpi2-row > :nth-child(3) { animation-delay: 0.12s; }
+.kpi2-row > :nth-child(4) { animation-delay: 0.18s; }
+.afeed > * { animation: sys-rise var(--dur-3) var(--ease-out) both; }
+.afeed > :nth-child(2) { animation-delay: 0.05s; } .afeed > :nth-child(3) { animation-delay: 0.1s; }
+.afeed > :nth-child(4) { animation-delay: 0.15s; } .afeed > :nth-child(5) { animation-delay: 0.2s; }
+.afeed > :nth-child(n+6) { animation-delay: 0.25s; }
+.chore-list > * { animation: sys-rise var(--dur-3) var(--ease-out) both; }
+.chore-list > :nth-child(2) { animation-delay: 0.04s; } .chore-list > :nth-child(3) { animation-delay: 0.08s; }
+.chore-list > :nth-child(4) { animation-delay: 0.12s; } .chore-list > :nth-child(n+5) { animation-delay: 0.16s; }
+@keyframes sys-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* activity grid: columns wave in, left to right, once the grid is on screen */
+.agrid-cell { transform: scale(0); transition: transform 0.45s var(--ease-spring), outline-color 0.2s; transition-delay: calc(var(--col, 0) * 9ms + var(--row, 0) * 14ms); }
+.agrid.is-in .agrid-cell { transform: scale(1); }
+.agrid-cell:hover { transform: scale(1.45) !important; transition-delay: 0s !important; outline: 2px solid var(--text); outline-offset: 1px; z-index: 2; position: relative; }
+
+/* ── scroll-linked motion (browsers with scroll-driven animations) ───────── */
+@supports (animation-timeline: view()) {
+  /* cards below the fold rise in as they enter the viewport, tied to scroll */
+  .dash > .card, .dash-cols > .card {
+    animation: sys-enter linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+  /* the dashboard header recedes as you scroll past it */
+  .dash-hero {
+    animation: sys-recede linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 420px;
+  }
+  .dash-hero .dash-avatar { animation: sys-avatar linear both; animation-timeline: scroll(nearest); animation-range: 0 420px; }
+}
+@keyframes sys-enter { from { opacity: 0; transform: translateY(48px) scale(0.98); } }
+@keyframes sys-recede { to { transform: scale(0.965) translateY(10px); opacity: 0.55; filter: saturate(0.7); } }
+@keyframes sys-avatar { to { transform: translateY(-14px) rotate(-6deg) scale(0.92); } }
+
+/* ── micro-interactions ─────────────────────────────────────────────────── */
+/* sliding pill segmented control (see <Seg>) */
+.seg2 { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+.seg2-pill { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--ink-btn); transition: transform 0.45s var(--ease-spring), width 0.45s var(--ease-spring); box-shadow: 2px 2px 0 var(--accent); }
+.seg2-btn { position: relative; z-index: 1; border: 0; background: none; padding: 6px 14px; border-radius: 999px; font: 600 var(--fs-sm)/1 var(--sans); color: var(--muted); cursor: pointer; transition: color 0.25s; white-space: nowrap; }
+.seg2-btn:hover { color: var(--text); }
+.seg2-btn.is-on { color: var(--ink-btn-text); }
+.seg2-btn:active { transform: scale(0.95); }
+
+/* completion burst (ticking a chore / finishing the day) */
+.burst-host { position: relative; display: inline-flex; }
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.burst i { position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--on)); transform: rotate(var(--a)) translateX(0) scale(1); animation: burst 0.7s var(--ease-out) forwards; }
+.burst i:nth-child(3n) { --c: var(--accent); width: 4px; height: 4px; }
+.burst i:nth-child(4n) { --c: var(--sticky, #ffd84d); border-radius: 1px; }
+.burst.lg i { width: 9px; height: 9px; left: -4.5px; top: -4.5px; animation-duration: 1.1s; }
+@keyframes burst { 70% { opacity: 1; } to { transform: rotate(var(--a)) translateX(var(--d, 22px)) scale(0.2); opacity: 0; } }
+
+/* checkbox: squash on press, pop on check */
+.checkbox { transition: transform 0.18s var(--ease-spring), background 0.25s, border-color 0.25s; }
+.checkbox:hover { transform: scale(1.08); border-color: var(--on); }
+.chore.is-done .chore-title { transition: color 0.3s, opacity 0.3s; }
+
+/* theme switch: the chosen icon spins in */
+.theme-btn[data-pressed] svg { animation: sys-spin-in 0.5s var(--ease-spring); }
+@keyframes sys-spin-in { from { transform: rotate(-120deg) scale(0.4); } }
+
+/* calendar chips and days */
+.bcal-chip { transition: transform 0.2s var(--ease-spring), background 0.2s; }
+.bcal-chip:hover { transform: translateY(-2px) scale(1.03); background: var(--solid); }
+.bcal-day:active { transform: scale(0.97); }
+
+/* avatars: a little wiggle on hover */
+.avatar-stack .avatar, .acard .avatar { transition: transform 0.3s var(--ease-spring); }
+.avatar-stack .avatar:hover { transform: translateY(-4px) scale(1.15); z-index: 3; }
+.acard:hover .acard-avatars .avatar:first-child { animation: sys-wiggle 0.5s ease; }
+@keyframes sys-wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(6deg); } }
+
+/* KPI icon hops when its number changes */
+.kpi2:has(.num-bump) .kpi2-icon { animation: sys-hop 0.5s var(--ease-spring); }
+@keyframes sys-hop { 40% { transform: translateY(-5px) rotate(-8deg); } }
+
+/* nav icons */
+.nav2-btn:active svg { transform: scale(0.85); }
+
+/* tag chips */
+.tag { transition: background 0.2s, color 0.2s; }
+.chore:hover .tag { background: rgba(var(--accent-rgb), 0.1); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .agrid-cell { transform: none; }
+  .dash-hero, .dash-hero .dash-avatar, .dash > .card, .dash-cols > .card { animation: none !important; }
+  .burst { display: none; }
+}
+.dash-today { position: relative; }

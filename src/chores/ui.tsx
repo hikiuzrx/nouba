@@ -2,7 +2,7 @@ import { Checkbox } from '@base-ui/react/checkbox'
 import { Dialog } from '@base-ui/react/dialog'
 import { Select } from '@base-ui/react/select'
 import { Check, ChevronDown, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FLOORS, ROOMS } from '../data/house'
 import type { Member } from './types'
 import { AvatarSvg } from '../avatar/AvatarSvg'
@@ -73,14 +73,54 @@ export function SelectField({ label, value, onChange, options, placeholder = 'Se
   )
 }
 
+/** A little ring of dots flying outward: plays once each time `run` changes (0 = never). */
+export function Burst({ run, size = 'sm' }: { run: number; size?: 'sm' | 'lg' }) {
+  if (!run) return null
+  const n = size === 'lg' ? 16 : 12
+  const d = size === 'lg' ? 90 : 30
+  return (
+    <span key={run} className={`burst ${size}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} style={{ ['--a' as string]: `${(360 / n) * i + (i % 2 ? 8 : 0)}deg`, ['--d' as string]: `${d * (i % 2 ? 0.75 : 1)}px` }} />
+      ))}
+    </span>
+  )
+}
+
+/** Segmented control with a pill that slides to the chosen option. */
+export function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState({ x: 0, w: 0 })
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(`[data-v="${value}"]`)
+    if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
+  }, [value, options.length])
+  return (
+    <div className="seg2" ref={ref} role="tablist">
+      <span className="seg2-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />
+      {options.map((o) => (
+        <button key={o.value} data-v={o.value} role="tab" aria-selected={o.value === value} className={`seg2-btn${o.value === value ? ' is-on' : ''}`} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function CheckRow({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  // burst only when the user ticks it, not when it renders already checked
+  const [run, setRun] = useState(0)
+  const change = (v: boolean) => { if (v) setRun((r) => r + 1); onChange(v) }
   return (
     // not a <label>: Base UI's checkbox would receive the click twice and toggle back
     <div className="check-row">
-      <Checkbox.Root className="checkbox" checked={checked} onCheckedChange={onChange}>
-        <Checkbox.Indicator className="checkbox-indicator"><Check size={12} /></Checkbox.Indicator>
-      </Checkbox.Root>
-      <span className="check-row-text" onClick={() => onChange(!checked)}>{children}</span>
+      <span className="burst-host">
+        <Checkbox.Root className="checkbox" checked={checked} onCheckedChange={change}>
+          <Checkbox.Indicator className="checkbox-indicator"><Check size={12} /></Checkbox.Indicator>
+        </Checkbox.Root>
+        <Burst run={run} />
+      </span>
+      <span className="check-row-text" onClick={() => change(!checked)}>{children}</span>
     </div>
   )
 }

@@ -1,11 +1,11 @@
 import { CalendarClock, CheckCircle2, Flame, ListTodo, Palette, Trophy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AvatarEditor } from '../avatar/AvatarEditor'
 import { involves, useChoreActions } from '../chores/activity'
 import { addDays, prettyDate, today } from '../chores/dates'
 import { occurrencesBetween } from '../chores/logic'
 import { useChores } from '../chores/store'
-import { areaName, Avatar, AvatarStack, CheckRow } from '../chores/ui'
+import { areaName, Avatar, AvatarStack, Burst, CheckRow, Seg } from '../chores/ui'
 import { ActivityFeed } from './ActivityFeed'
 import { ActivityGrid } from './ActivityGrid'
 import { BigCalendar } from './BigCalendar'
@@ -59,6 +59,7 @@ export function MyDashboard() {
           </p>
         </div>
         <div className="dash-today">
+          <DayDone pct={pct} />
           <Ring value={pct} size={118} stroke={10}>
             <strong><AnimatedNumber value={Math.round(pct * 100)} suffix="%" /></strong>
             <span className="muted small">today</span>
@@ -86,10 +87,7 @@ export function MyDashboard() {
         <section className="card">
           <header className="card-head">
             <h2>Recent activity</h2>
-            <div className="seg seg-sm">
-              <button className={`seg-btn${scope === 'mine' ? ' is-on' : ''}`} onClick={() => setScope('mine')}>Mine</button>
-              <button className={`seg-btn${scope === 'house' ? ' is-on' : ''}`} onClick={() => setScope('house')}>Whole house</button>
-            </div>
+            <Seg value={scope} onChange={setScope} options={[{ value: 'mine', label: 'Mine' }, { value: 'house', label: 'Whole house' }]} />
           </header>
           <ActivityFeed activities={feed} meId={me.id} limit={8} />
         </section>
@@ -117,6 +115,17 @@ export function MyDashboard() {
       {editing && <AvatarEditor member={me} onClose={() => setEditing(false)} />}
     </div>
   )
+}
+
+/** Confetti around the ring the moment today's list is finished. */
+function DayDone({ pct }: { pct: number }) {
+  const prev = useRef(pct)
+  const [run, setRun] = useState(0)
+  useEffect(() => {
+    if (pct >= 1 && prev.current < 1) setRun((r) => r + 1)
+    prev.current = pct
+  }, [pct])
+  return <Burst run={run} size="lg" />
 }
 
 function greeting() {
