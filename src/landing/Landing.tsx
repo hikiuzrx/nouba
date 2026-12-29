@@ -107,8 +107,9 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
  * from the middle of the screen, in screen heights) for parallax, and --vel (scroll speed)
  * for the marquee lean. Also reports which section is in view for the nav.
  */
-function useScrollFx(onSection: (id: string) => void) {
+function useScrollFx(onSection: (id: string) => void, portal: React.RefObject<SVGPolygonElement | null>) {
   const ref = useRef<HTMLDivElement>(null)
+  const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
     const page = ref.current
     if (!page) return
@@ -128,14 +129,39 @@ function useScrollFx(onSection: (id: string) => void) {
         const r = el.getBoundingClientRect()
         el.style.setProperty('--sp', ((r.top + r.height / 2 - vh / 2) / vh).toFixed(3))
       })
+      // sections: each new one opens through a house-shaped portal that grows with the scroll,
+      // while the one it replaces sinks back and dims
       const panels = page.querySelectorAll<HTMLElement>('[data-stack]')
+      const vw = page.clientWidth
+      let outline = ''
       panels.forEach((el, i) => {
         const h = el.offsetHeight
         el.style.top = `${Math.min(0, vh - h)}px`
+        const r = el.getBoundingClientRect()
+        const enter = i === 0 ? 1 : Math.min(1, Math.max(0, 1 - r.top / vh))
+        el.style.setProperty('--enter', enter.toFixed(3))
         const next = panels[i + 1]
         const cover = next ? Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / vh)) : 0
         el.style.setProperty('--cover', cover.toFixed(3))
+        if (i === 0 || reduceMotion) return
+        if (enter >= 0.999 || enter <= 0) { el.style.clipPath = enter <= 0 ? 'polygon(50% 0, 50% 0, 50% 0)' : ''; return }
+        const visible = Math.max(1, vh - Math.max(0, r.top))
+        const cx = vw / 2
+        const cy = visible * 0.55
+        const k = Math.pow(enter, 2.1) * 1.7 * Math.max(vw, vh) + 6
+        const pts = [[cx, cy - 1.08 * k], [cx + k, cy - 0.22 * k], [cx + k, cy + k], [cx - k, cy + k], [cx - k, cy - 0.22 * k]]
+        el.style.clipPath = `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`
+        // a thin tomato outline traces the portal while it opens
+        // it fades as the roof grows past the top of the section, so it never draws over the old one
+        const roomAbove = Math.min(1, Math.max(0, (cy - 1.08 * k) / 90))
+        if (enter < 0.92 && roomAbove > 0) outline = pts.map(([x, y]) => `${(x + r.left).toFixed(1)},${(y + Math.max(0, r.top)).toFixed(1)}`).join(' ') + `|${(roomAbove * (1 - enter / 0.92)).toFixed(3)}`
       })
+      const ring = portal.current
+      if (ring) {
+        const [pts, o] = outline ? outline.split('|') : ['', '0']
+        ring.setAttribute('points', pts)
+        ring.style.opacity = o
+      }
       let active = ''
       page.querySelectorAll<HTMLElement>('[data-spy]').forEach((el) => { if (el.getBoundingClientRect().top < vh * 0.45) active = el.id })
       if (active !== current) { current = active; onSection(active) }
@@ -146,7 +172,7 @@ function useScrollFx(onSection: (id: string) => void) {
     page.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => { page.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
-  }, [onSection])
+  }, [onSection, portal, reduceMotion])
   return ref
 }
 
@@ -203,7 +229,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const yesterday = dishes.on((todayIdx + 6) % 7)!
   const tomorrow = dishes.on((todayIdx + 1) % 7)!
   const [section, setSection] = useState('')
-  const page = useScrollFx(setSection)
+  const portal = useRef<SVGPolygonElement>(null)
+  const page = useScrollFx(setSection, portal)
   useMagnets(page)
   // opening curtain: hero animations wait until it lifts
   const [intro, setIntro] = useState(shouldPlayIntro)
@@ -217,6 +244,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   return (
     <div className={`l-page${held ? ' is-held' : ''}`} ref={page}>
       {intro && <Intro onRelease={release} onEnd={end} />}
+      <svg className="l-portal" aria-hidden="true"><polygon ref={portal} points="" /></svg>
       <header className="l-nav">
         <Logo onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
         <nav className="l-links">
