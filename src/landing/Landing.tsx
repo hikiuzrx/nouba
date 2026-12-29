@@ -237,16 +237,18 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const [held, setHeld] = useState(intro)
   const release = useCallback(() => setHeld(false), [])
   const end = useCallback(() => setIntro(false), [])
+  // when the opening plays, the nav logo is where it lands, so it shouldn't play its own story too
+  const [hadIntro] = useState(intro)
   const link = (id: string, label: string) => (
     <a href={`#${id}`} className={section === id ? 'is-active' : ''} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}>{label}</a>
   )
 
   return (
-    <div className={`l-page${held ? ' is-held' : ''}`} ref={page}>
+    <div className={`l-page${held ? ' is-held' : ''}${intro ? ' has-intro' : ''}`} ref={page}>
       {intro && <Intro onRelease={release} onEnd={end} />}
       <svg className="l-portal" aria-hidden="true"><polygon ref={portal} points="" /></svg>
       <header className="l-nav">
-        <Logo onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
+        <Logo intro={!hadIntro} onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
         <nav className="l-links">
           {link('rota', 'The rota')}
           {link('house', 'The house')}
