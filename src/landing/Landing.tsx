@@ -43,7 +43,8 @@ function useReveal<T extends HTMLElement>() {
     const el = ref.current
     if (!el) return
     if (!('IntersectionObserver' in window)) return el.classList.add('is-in')
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('is-in'); io.disconnect() } }, { threshold: 0.18 })
+    // replays every time it comes back into view, like arriving on a slide
+    const io = new IntersectionObserver(([e]) => el.classList.toggle('is-in', e.isIntersecting), { threshold: 0.25 })
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -107,7 +108,7 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
  * from the middle of the screen, in screen heights) for parallax, and --vel (scroll speed)
  * for the marquee lean. Also reports which section is in view for the nav.
  */
-function useScrollFx(onSection: (id: string) => void, portal: React.RefObject<SVGPolygonElement | null>) {
+function useScrollFx(onSection: (id: string) => void) {
   const ref = useRef<HTMLDivElement>(null)
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
@@ -129,41 +130,21 @@ function useScrollFx(onSection: (id: string) => void, portal: React.RefObject<SV
         const r = el.getBoundingClientRect()
         el.style.setProperty('--sp', ((r.top + r.height / 2 - vh / 2) / vh).toFixed(3))
       })
-      // sections: each new one opens through a house-shaped portal that grows with the scroll,
-      // while the one it replaces sinks back and dims
-      const panels = page.querySelectorAll<HTMLElement>('[data-stack]')
-      const vw = page.clientWidth
-      let outline = ''
-      panels.forEach((el, i) => {
-        const h = el.offsetHeight
-        el.style.top = `${Math.min(0, vh - h)}px`
+      // scenes: --exit (0 → 1) as a scene scrolls away above, for the outgoing shrink-and-fade
+      page.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
         const r = el.getBoundingClientRect()
-        const enter = i === 0 ? 1 : Math.min(1, Math.max(0, 1 - r.top / vh))
-        el.style.setProperty('--enter', enter.toFixed(3))
-        const next = panels[i + 1]
-        const cover = next ? Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / vh)) : 0
-        el.style.setProperty('--cover', cover.toFixed(3))
-        if (i === 0 || reduceMotion) return
-        if (enter >= 0.999 || enter <= 0) { el.style.clipPath = enter <= 0 ? 'polygon(50% 0, 50% 0, 50% 0)' : ''; return }
-        const visible = Math.max(1, vh - Math.max(0, r.top))
-        const cx = vw / 2
-        const cy = visible * 0.55
-        const k = Math.pow(enter, 2.1) * 1.7 * Math.max(vw, vh) + 6
-        const pts = [[cx, cy - 1.08 * k], [cx + k, cy - 0.22 * k], [cx + k, cy + k], [cx - k, cy + k], [cx - k, cy - 0.22 * k]]
-        el.style.clipPath = `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`
-        // a thin tomato outline traces the portal while it opens
-        // it fades as the roof grows past the top of the section, so it never draws over the old one
-        const roomAbove = Math.min(1, Math.max(0, (cy - 1.08 * k) / 90))
-        if (enter < 0.92 && roomAbove > 0) outline = pts.map(([x, y]) => `${(x + r.left).toFixed(1)},${(y + Math.max(0, r.top)).toFixed(1)}`).join(' ') + `|${(roomAbove * (1 - enter / 0.92)).toFixed(3)}`
+        const exit = r.top < 0 ? Math.min(1, Math.max(0, 1 - r.bottom / vh)) : 0
+        el.style.setProperty('--exit', exit.toFixed(3))
       })
-      const ring = portal.current
-      if (ring) {
-        const [pts, o] = outline ? outline.split('|') : ['', '0']
-        ring.setAttribute('points', pts)
-        ring.style.opacity = o
-      }
+      // the pinned scene: which step of the build-up we're on
+      page.querySelectorAll<HTMLElement>('[data-pin]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        const steps = Number(getComputedStyle(el).getPropertyValue('--steps')) || 3
+        const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)))
+        el.dataset.step = String(Math.round(p * (steps - 1)))
+      })
       let active = ''
-      page.querySelectorAll<HTMLElement>('[data-spy]').forEach((el) => { if (el.getBoundingClientRect().top < vh * 0.45) active = el.id })
+      page.querySelectorAll<HTMLElement>('[data-spy]').forEach((el) => { if (el.getBoundingClientRect().top < vh * 0.5) active = el.id })
       if (active !== current) { current = active; onSection(active) }
       if (Math.abs(vel) > 0.05) frame = requestAnimationFrame(update) // let the lean settle back
     }
@@ -172,8 +153,91 @@ function useScrollFx(onSection: (id: string) => void, portal: React.RefObject<SV
     page.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
     return () => { page.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
-  }, [onSection, portal, reduceMotion])
+  }, [onSection, reduceMotion])
   return ref
+}
+
+/**
+ * Scene-to-scene navigation on desktop: one wheel flick, swipe, arrow key, Page Up/Down or
+ * Space moves exactly one step (the next scene, or the next card of the pinned build-up) with a
+ * smooth glide. Trackpad momentum is absorbed so a swipe never skips two steps. Scenes taller
+ * than the window scroll normally until their edge is reached. Phones keep native scrolling.
+ */
+function useSceneSnap(page: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = page.current
+    if (!root) return
+    const desktop = () => window.matchMedia('(min-width: 900px) and (min-height: 620px)').matches
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const navH = () => root.querySelector<HTMLElement>('.l-nav')?.offsetHeight ?? 62
+    // every stop: scene tops, plus each step of the pinned scene
+    const stops = () => {
+      const top = root.scrollTop - navH()
+      const list: number[] = []
+      root.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
+        const y = el.getBoundingClientRect().top + top
+        if (el.hasAttribute('data-pin')) el.querySelectorAll<HTMLElement>('.l-snap').forEach((sn) => list.push(sn.getBoundingClientRect().top + top))
+        else list.push(y)
+      })
+      return [...new Set(list.map((v) => Math.max(0, Math.round(v))))].sort((a, b) => a - b)
+    }
+    let busy = false
+    let acc = 0
+    let quiet = 0
+    let raf = 0
+    const glide = (to: number) => {
+      busy = true
+      const from = root.scrollTop
+      const t0 = performance.now()
+      const dur = 900
+      const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / dur)
+        root.scrollTop = from + (to - from) * ease(k)
+        if (k < 1) raf = requestAnimationFrame(step)
+        else window.setTimeout(() => { busy = false; acc = 0 }, 120)
+      }
+      raf = requestAnimationFrame(step)
+    }
+    const go = (dir: 1 | -1) => {
+      const y = root.scrollTop
+      const list = stops()
+      const target = dir > 0 ? list.find((v) => v > y + 4) : [...list].reverse().find((v) => v < y - 4)
+      if (target === undefined) return false
+      glide(target)
+      return true
+    }
+    // within a scene taller than the window, let the wheel scroll it normally until its edge
+    const insideTall = (dir: 1 | -1) => {
+      const y = root.scrollTop
+      const list = stops()
+      const cur = [...list].reverse().find((v) => v <= y + 4) ?? 0
+      const next = list.find((v) => v > cur + 4) ?? root.scrollHeight
+      const h = root.clientHeight - navH()
+      if (next - cur <= h + 8) return false
+      return dir > 0 ? y + h < next - 8 : y > cur + 8
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (!desktop() || e.ctrlKey) return
+      const dir = e.deltaY > 0 ? 1 : -1
+      if (!busy && insideTall(dir)) return
+      e.preventDefault()
+      window.clearTimeout(quiet)
+      quiet = window.setTimeout(() => { acc = 0 }, 160) // momentum has stopped
+      if (busy) return
+      acc += e.deltaY
+      if (Math.abs(acc) > 24) { acc = 0; go(dir) }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (!desktop() || busy || (e.target as HTMLElement)?.closest?.('input, textarea, select, button')) return
+      const dir = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0
+      if (!dir || e.shiftKey) return
+      if (go(dir as 1 | -1)) e.preventDefault()
+    }
+    root.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('keydown', onKey)
+    return () => { root.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); window.clearTimeout(quiet) }
+  }, [page])
 }
 
 /** Buttons marked data-magnet lean toward the pointer when it comes close. */
@@ -199,23 +263,23 @@ function useMagnets(page: React.RefObject<HTMLElement | null>) {
   }, [page])
 }
 
-/** Jagged paper edge for the ink band (deterministic, so it doesn't change between renders). */
-function Torn({ flip = false }: { flip?: boolean }) {
-  const d = useMemo(() => {
-    let x = 0
-    let seed = flip ? 7 : 3
-    const pts: string[] = []
-    while (x <= 1440) {
-      seed = (seed * 9301 + 49297) % 233280
-      pts.push(`${x},${(10 + (seed / 233280) * 22).toFixed(1)}`)
-      x += 18 + ((seed >> 3) % 26)
-    }
-    return `M0,40 L${pts.join(' L')} L1440,40 Z`
-  }, [flip])
+const SCENES: { id: string; label: string }[] = [
+  { id: 'top', label: 'Tonight' }, { id: 'rota', label: 'Turns' }, { id: 'house', label: 'The house' },
+  { id: 'saturday', label: 'Saturdays' }, { id: 'score', label: 'Streaks' }, { id: 'faces', label: 'Avatars' }, { id: 'start', label: 'Start' },
+]
+
+/** Slide-style position indicator: "02 / 07" and a dot per scene; click to jump. */
+function SceneDots({ active, onGo }: { active: string; onGo: (id: string) => void }) {
+  const idx = Math.max(0, SCENES.findIndex((sc) => sc.id === active))
   return (
-    <svg className={`l-torn${flip ? ' is-bottom' : ''}`} viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d={d} />
-    </svg>
+    <nav className="l-dots-nav" aria-label="Sections">
+      <span className="l-dots-count"><b key={idx}>{String(idx + 1).padStart(2, '0')}</b> / {String(SCENES.length).padStart(2, '0')}</span>
+      {SCENES.map((sc, i) => (
+        <button key={sc.id} className={i === idx ? 'is-on' : ''} onClick={() => onGo(sc.id)} aria-label={sc.label} aria-current={i === idx}>
+          <span>{sc.label}</span>
+        </button>
+      ))}
+    </nav>
   )
 }
 
@@ -229,9 +293,10 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const yesterday = dishes.on((todayIdx + 6) % 7)!
   const tomorrow = dishes.on((todayIdx + 1) % 7)!
   const [section, setSection] = useState('')
-  const portal = useRef<SVGPolygonElement>(null)
-  const page = useScrollFx(setSection, portal)
+  const page = useScrollFx(setSection)
+
   useMagnets(page)
+  useSceneSnap(page)
   // opening curtain: hero animations wait until it lifts
   const [intro, setIntro] = useState(shouldPlayIntro)
   const [held, setHeld] = useState(intro)
@@ -246,7 +311,6 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   return (
     <div className={`l-page${held ? ' is-held' : ''}${intro ? ' has-intro' : ''}`} ref={page}>
       {intro && <Intro onRelease={release} onEnd={end} />}
-      <svg className="l-portal" aria-hidden="true"><polygon ref={portal} points="" /></svg>
       <header className="l-nav">
         <Logo intro={!hadIntro} onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
         <nav className="l-links">
@@ -262,8 +326,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
       </header>
 
-      {/* ── hero ── */}
-      <div className="l-panel l-panel-hero" data-stack>
+      {/* ── 1 · tonight (hero) ── */}
+      <section className="l-scene l-scene-hero" id="top" data-scene="Tonight" data-spy>
       <div className="l-hero-wrap">
       <HeroSea scrollRef={page} />
       <section className="l-hero">
@@ -288,19 +352,22 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <RotaCard />
       </section>
       </div>
-      </div>
-
-      <div className="l-panel" data-stack>
       <Marquee />
+      </section>
 
-      {/* ── 3 ways to split ── */}
-      <Reveal id="rota" className="l-section">
+      {/* ── 2 · turns: pinned, builds up one card per scroll ── */}
+      <section className="l-pin" id="rota" data-scene="Turns" data-spy data-pin style={{ ['--steps' as string]: 3 }}>
+        <span className="l-snap" style={{ ['--i' as string]: 0 }} />
+        <span className="l-snap" style={{ ['--i' as string]: 1 }} />
+        <span className="l-snap" style={{ ['--i' as string]: 2 }} />
+        <div className="l-pin-stage">
+      <Reveal as="div" className="l-section">
         <div className="l-head">
           <span className="l-num" data-par>01</span>
           <h2><Words text="Turns, not arguments." /></h2>
           <p>Every chore belongs to someone, a room or a group. You pick how once, the rota handles every week after.</p>
         </div>
-        <div className="l-ways">
+        <div className="l-ways l-build">
           <Tilt className="l-paper l-way" style={{ ['--tilt' as string]: '-1deg' }}>
             <span className="l-way-label">To a person</span>
             <div className="l-chip"><span>Tidy your room</span><ArrowRight size={14} /><Face p={FAMILY[2]} size={26} /> Sara</div>
@@ -319,14 +386,14 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             <p>Click a room on the 3D house to see only its jobs.</p>
           </Tilt>
         </div>
+        <div className="l-steps" aria-hidden="true"><i /><i /><i /></div>
       </Reveal>
+        </div>
+      </section>
 
-      {/* ── the house ── */}
-      </div>
-
-      <div className="l-panel l-panel-band" data-stack>
-      <Reveal id="house" className="l-band" as="div">
-        <Torn />
+      {/* ── 3 · the house ── */}
+      <section className="l-scene l-scene-ink" id="house" data-scene="The house" data-spy>
+      <Reveal as="div" className="l-band is-open">
         <div className="l-band-fill">
         <section className="l-section l-house">
         <div className="l-house-3d" data-par>
@@ -355,13 +422,12 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
         </section>
         </div>
-        <Torn flip />
       </Reveal>
-      </div>
+      </section>
 
-      <div className="l-panel" data-stack>
-      {/* ── saturday ── */}
-      <Reveal id="saturday" className="l-section">
+      {/* ── 4 · saturday ── */}
+      <section className="l-scene" id="saturday" data-scene="Saturdays" data-spy>
+      <Reveal as="div" className="l-section">
         <div className="l-head">
           <span className="l-num" data-par>03</span>
           <h2><Words text="Saturday, 10 am. Big clean." /></h2>
@@ -369,12 +435,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
         <CleanDayDealer />
       </Reveal>
+      </section>
 
-      </div>
-
-      <div className="l-panel" data-stack>
-      {/* ── streaks & avatars ── */}
-      <Reveal className="l-section l-score">
+      {/* ── 5 · score ── */}
+      <section className="l-scene" id="score" data-scene="Streaks" data-spy>
+      <Reveal as="div" className="l-section l-score">
         <div className="l-score-copy">
           <span className="l-num" data-par>04</span>
           <h2><Words text="Keeps score, quietly." /></h2>
@@ -386,8 +451,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <ActivityDemo />
         </Tilt>
       </Reveal>
+      </section>
 
-      <Reveal className="l-section l-faces-section">
+      {/* ── 6 · faces ── */}
+      <section className="l-scene" id="faces" data-scene="Avatars" data-spy>
+      <Reveal as="div" className="l-section l-faces-section">
         <div className="l-head l-head-center">
           <span className="l-num" data-par>05</span>
           <h2><Words text="Everyone gets a face." /></h2>
@@ -395,12 +463,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
         <AvatarPlayground />
       </Reveal>
+      </section>
 
-      </div>
-
-      <div className="l-panel l-panel-last" data-stack>
-      {/* ── end ── */}
-      <Reveal className="l-end">
+      {/* ── 7 · start ── */}
+      <section className="l-scene l-scene-end" id="start" data-scene="Start" data-spy>
+      <Reveal as="div" className="l-end">
         <Tilt className="l-paper l-end-card" style={{ ['--tilt' as string]: '-1.2deg' }}>
           <span className="l-magnet" aria-hidden="true" />
           <h2><Words text="Put the rota on the fridge." /></h2>
@@ -408,12 +475,13 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <button className="l-btn l-btn-ink l-btn-lg" data-magnet onClick={start}>{startLabel} <ArrowRight size={17} /></button>
         </Tilt>
       </Reveal>
-
       <footer className="l-foot">
         <Logo size={24} />
         <span>Made by hiki for the Gueracha family · Jean Bart, El Marsa, Algiers</span>
       </footer>
-      </div>
+      </section>
+
+      <SceneDots active={section} onGo={(id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })} />
     </div>
   )
 }

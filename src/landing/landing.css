@@ -383,25 +383,71 @@
 /* hero waits behind the intro */
 .l-page.is-held .l-nav, .l-page.is-held .l-hero-wrap * { animation-play-state: paused !important; }
 
-/* ═══════════════════ sections open through a house-shaped portal ═══════════════════ */
-/* Each section is pinned while the next one scrolls over it; the newcomer is clipped to a house
-   shape (set from JS, growing with the scroll) and its content settles in from a slight zoom,
-   while the section underneath dims, desaturates and softens behind it. */
-.l-panel { --cover: 0; --enter: 1; position: sticky; top: 0; z-index: 1; background: var(--paper); padding-bottom: var(--sp-8);
-  filter: brightness(calc(1 - var(--cover) * 0.5)) saturate(calc(1 - var(--cover) * 0.5)) blur(calc(var(--cover) * 3px));
-  will-change: transform, filter, clip-path; }
-.l-panel > * { transform: scale(calc(1.08 - var(--enter) * 0.08)); transform-origin: 50% 0; }
-.l-panel-hero { padding-bottom: 0; overflow: hidden; }
-.l-panel-hero > * { transform: none; }
-.l-panel-last { padding-bottom: 0; }
-.l-panel-band { padding-bottom: 0; }
-.l-panel-band .l-band { margin-top: 0; clip-path: none !important; }
-.l-panel .l-section:first-child, .l-panel > .l-marquee + .l-section { padding-top: var(--sp-8); }
-.l-portal { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 15; pointer-events: none; overflow: visible; }
-.l-portal polygon { fill: none; stroke: var(--tomato); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity 0.2s; }
+/* ═══════════════════ scenes: full-screen, snapping, one pinned build-up ═══════════════════
+   Desktop: every scene fills the screen under the nav and the page snaps scene to scene. The
+   "Turns" scene is pinned and taller: each snap point inside it adds the next card. Leaving a
+   scene shrinks it back and fades it upward; arriving replays its entrance (reveals toggle).
+   Phones: normal scrolling, same entrances. */
+.l-page { --nav-h: 62px; --scene-h: calc(100vh - var(--nav-h)); --sand: #f5e6d6; --mist: #e2ecf2; }
+.l-scene { --exit: 0; position: relative; background: var(--paper); }
+.l-scene-ink { background: var(--ink); }
+.l-band.is-open { clip-path: none !important; margin-top: 0; }
+.l-scene > .l-reveal, .l-scene > .l-hero-wrap, .l-pin-stage > .l-reveal {
+  transform-origin: 50% 0;
+  transform: scale(calc(1 - var(--exit) * 0.1)) translateY(calc(var(--exit) * -60px));
+  opacity: calc(1 - var(--exit) * 1.1);
+  filter: blur(calc(var(--exit) * 4px));
+}
+.l-steps { display: none; }
+
+/* slide indicator */
+.l-dots-nav { position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 30; display: grid; justify-items: end; gap: 10px; }
+.l-dots-count { font: 600 12px/1 var(--sans); letter-spacing: 0.08em; color: var(--ink-2); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.l-dots-count b { display: inline-block; color: var(--tomato); animation: l-up 0.4s cubic-bezier(0.2, 0.85, 0.2, 1); }
+.l-dots-nav button { position: relative; width: 22px; height: 10px; border: 0; padding: 0; background: none; cursor: pointer; display: grid; justify-items: end; align-items: center; }
+.l-dots-nav button::after { content: ''; width: 8px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.3s; }
+.l-dots-nav button.is-on::after { width: 22px; background: var(--tomato); }
+.l-dots-nav button span { position: absolute; right: 32px; white-space: nowrap; font: 500 12px/1 var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--line); padding: 5px 9px; border-radius: 999px; opacity: 0; transform: translateX(6px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+.l-dots-nav button:hover span { opacity: 1; transform: none; }
+.l-page:has(.l-scene-ink:hover) .l-dots-nav button::after { background: color-mix(in srgb, #fff 30%, transparent); }
+
+@media (min-width: 900px) and (min-height: 620px) {
+  .l-page { scroll-behavior: auto; }
+  .l-scene { min-height: var(--scene-h); display: flex; flex-direction: column; justify-content: center; }
+  .l-scene .l-section { padding-top: 0 !important; }
+  .l-scene .l-head { margin-bottom: var(--sp-6); }
+  /* hero: the sea fills the scene above the ticker */
+  .l-scene-hero { justify-content: flex-start; }
+  .l-scene-hero .l-hero-wrap { min-height: 0; height: calc(var(--scene-h) - 58px); flex: none; }
+  .l-scene-ink .l-band-fill { padding: 0; }
+  .l-scene-end { justify-content: space-between; padding-top: var(--sp-7); }
+  .l-scene-end .l-end { margin: auto; }
+
+  /* pinned build-up: three snap points, one sticky stage */
+  .l-pin { --exit: 0; position: relative; height: calc(var(--steps) * var(--scene-h)); background: var(--paper); }
+  .l-snap { position: absolute; left: 0; width: 1px; height: 1px; top: calc(var(--i) * var(--scene-h)); }
+  .l-pin-stage { position: sticky; top: var(--nav-h); height: var(--scene-h); display: flex; flex-direction: column; justify-content: center; }
+  .l-build { position: relative; }
+  .l-build > * { transition: transform 0.85s cubic-bezier(0.3, 1.25, 0.4, 1), opacity 0.6s ease, translate 0.9s, filter 0.6s !important; }
+  /* step 0: the first card alone, centred and big */
+  .l-pin[data-step='0'] .l-build > :nth-child(1) { transform: translateX(calc(100% + 26px)) scale(1.12) !important; }
+  .l-pin[data-step='0'] .l-build > :nth-child(n+2) { opacity: 0 !important; transform: translateX(140px) rotate(4deg) scale(0.9) !important; filter: blur(6px); }
+  /* step 1: the first two, centred as a pair */
+  .l-pin[data-step='1'] .l-build > :nth-child(-n+2) { transform: translateX(calc(50% + 13px)) !important; }
+  .l-pin[data-step='1'] .l-build > :nth-child(3) { opacity: 0 !important; transform: translateX(140px) rotate(4deg) scale(0.9) !important; filter: blur(6px); }
+  /* step 2: all three in a row */
+  .l-pin[data-step='2'] .l-build > * { transform: none !important; }
+  .l-steps { display: flex; gap: 8px; justify-content: center; margin-top: var(--sp-6); }
+  .l-steps i { width: 8px; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 18%, transparent); transition: width 0.45s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.3s; }
+  .l-pin[data-step='0'] .l-steps i:nth-child(1), .l-pin[data-step='1'] .l-steps i:nth-child(-n+2), .l-pin[data-step='2'] .l-steps i { background: var(--tomato); }
+  .l-pin[data-step='0'] .l-steps i:nth-child(1), .l-pin[data-step='1'] .l-steps i:nth-child(2), .l-pin[data-step='2'] .l-steps i:nth-child(3) { width: 26px; }
+}
+@media (max-width: 899px), (max-height: 619px) {
+  .l-dots-nav { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .l-panel, .l-panel > * { transform: none !important; filter: none !important; clip-path: none !important; }
-  .l-portal { display: none; }
+  .l-scene > *, .l-pin-stage > * { transform: none !important; filter: none !important; opacity: 1 !important; }
+  .l-page { scroll-snap-type: none !important; }
   .l-intro { display: none; }
 }
-.l-panel-band .l-band.is-in { clip-path: inset(0 0 0 0 round 32px 32px 0 0); }
