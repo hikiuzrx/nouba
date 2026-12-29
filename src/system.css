@@ -158,3 +158,10 @@ body { font-size: var(--fs-base); line-height: var(--lh-body); }
   .burst { display: none; }
 }
 .dash-today { position: relative; }
+
+/* loading skeleton (first load after sign-in) */
+.skel { border-radius: 24px; background: linear-gradient(90deg, var(--surface-2) 0%, var(--solid) 40%, var(--surface-2) 80%); background-size: 200% 100%; border: 1px solid var(--border); animation: skel 1.3s ease-in-out infinite; }
+.skel-hero { height: 220px; }
+.skel-kpi { height: 140px; border-radius: 20px; }
+.skel-cal { height: 520px; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }

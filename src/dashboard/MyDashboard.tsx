@@ -13,7 +13,7 @@ import { AnimatedNumber, KpiCard, Ring } from './Kpi'
 
 /** Personal dashboard for the member this device is "viewing as". */
 export function MyDashboard() {
-  const { state, member } = useChores()
+  const { state, member, sync } = useChores()
   const act = useChoreActions()
   const me = member(state.meId) ?? state.members[0]
   const [editing, setEditing] = useState(false)
@@ -38,7 +38,19 @@ export function MyDashboard() {
     return { streak, doneToday, todoToday: todays.length - doneToday, totalToday: todays.length, doneWeek, upcoming, minutesLeft }
   }, [state, me, t])
 
-  if (!me || !k) return <div className="page page-scroll"><p className="empty">Invite someone on the Family page to get started.</p></div>
+  if (!me || !k) {
+    // first load after signing in: show the shape of the page, not an empty state
+    if (sync === 'loading') {
+      return (
+        <div className="page page-scroll dash" aria-busy="true">
+          <div className="skel skel-hero" />
+          <div className="kpi2-row">{[0, 1, 2, 3].map((i) => <div key={i} className="skel skel-kpi" />)}</div>
+          <div className="skel skel-cal" />
+        </div>
+      )
+    }
+    return <div className="page page-scroll"><p className="empty">Invite someone on the Family page to get started.</p></div>
+  }
 
   const feed = scope === 'mine' ? state.activities.filter((a) => involves(a, me.id)) : state.activities
   const pct = k.totalToday ? k.doneToday / k.totalToday : 0
