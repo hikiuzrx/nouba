@@ -23,9 +23,9 @@ Nouba (نوبة, *turn*, as in *noubtek*: it's your turn) keeps the household ro
 ## Take the tour
 
 <p align="center">
-  <img src="assets/tour-landing.gif" alt="The landing page: the logo intro, the sunset over the sea, sections stacking like cards as you scroll, and the clean day being dealt out" width="100%" />
+  <img src="assets/tour-landing.gif" alt="The landing page: the logo takes its turn and dives through the house window into a live sunset; each section opens through a house-shaped portal as you scroll" width="100%" />
   <br />
-  <sub><b>The landing page</b> · logo intro, a live sunset over El Marsa, sections that stack like cards, rooms dealt out for the Saturday clean</sub>
+  <sub><b>The landing page</b> · the logo takes its turn and dives through the house window into a live sunset over El Marsa; every section opens through a house-shaped portal</sub>
 </p>
 
 <br />
