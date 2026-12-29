@@ -6,6 +6,7 @@ import { Logo } from '../brand/Logo'
 import { navigate } from '../router'
 import { HomeProvider } from '../state/home'
 import { ThemeToggle } from '../theme'
+import { HeroSea } from './HeroSea'
 import './landing.css'
 
 const House3D = lazy(() => import('../scene/House3D').then((m) => ({ default: m.House3D })))
@@ -140,6 +141,29 @@ function useScrollFx(onSection: (id: string) => void) {
   return ref
 }
 
+/** Buttons marked data-magnet lean toward the pointer when it comes close. */
+function useMagnets(page: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = page.current
+    if (!root || !window.matchMedia?.('(hover: hover)').matches) return
+    let frame = 0
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        root.querySelectorAll<HTMLElement>('[data-magnet]').forEach((el) => {
+          const r = el.getBoundingClientRect()
+          const dx = e.clientX - (r.left + r.width / 2)
+          const dy = e.clientY - (r.top + r.height / 2)
+          const near = Math.hypot(dx, dy) < Math.max(r.width, r.height) * 0.9
+          el.style.translate = near ? `${(dx * 0.18).toFixed(1)}px ${(dy * 0.3).toFixed(1)}px` : ''
+        })
+      })
+    }
+    root.addEventListener('pointermove', onMove, { passive: true })
+    return () => { root.removeEventListener('pointermove', onMove); cancelAnimationFrame(frame) }
+  }, [page])
+}
+
 /** Jagged paper edge for the ink band (deterministic, so it doesn't change between renders). */
 function Torn({ flip = false }: { flip?: boolean }) {
   const d = useMemo(() => {
@@ -171,6 +195,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const tomorrow = dishes.on((todayIdx + 1) % 7)!
   const [section, setSection] = useState('')
   const page = useScrollFx(setSection)
+  useMagnets(page)
   const link = (id: string, label: string) => (
     <a href={`#${id}`} className={section === id ? 'is-active' : ''} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}>{label}</a>
   )
@@ -193,6 +218,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       </header>
 
       {/* ── hero ── */}
+      <div className="l-hero-wrap">
+      <HeroSea scrollRef={page} />
       <section className="l-hero">
         <div className="l-hero-copy" data-par>
           <p className="l-kicker l-fade" style={{ animationDelay: '0ms' }}>{DAY_NAMES[todayIdx]} evening, 7:42 pm</p>
@@ -204,20 +231,17 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           </h1>
           <p className="l-answer l-fade" style={{ animationDelay: '700ms' }}>
             <span className="l-answer-name"><Face p={tonight} size={36} animated /> <strong>{tonight.name}.</strong></span>{' '}
-            {yesterday.name} did them yesterday and {tomorrow.name} has them tomorrow. Nobody had to keep track.
+            {yesterday.name} did them yesterday, {tomorrow.name} has them tomorrow. Nouba keeps the family rota so nobody has to.
           </p>
-          <p className="l-lede l-fade" style={{ animationDelay: '850ms' }}>
-            HQHM is a chore rota for the whole family. It takes turns for you, splits the big Saturday clean and keeps
-            score without anyone nagging.
-          </p>
-          <div className="l-cta l-fade" style={{ animationDelay: '1000ms' }}>
-            <button className="l-btn l-btn-ink l-btn-lg" onClick={start}>{startLabel} <ArrowRight size={17} /></button>
-            {!signedIn && <button className="l-btn l-btn-line l-btn-lg" onClick={() => navigate('/login')}>I already have one</button>}
+          <div className="l-cta l-fade" style={{ animationDelay: '900ms' }}>
+            <button className="l-btn l-btn-ink l-btn-lg" data-magnet onClick={start}>{startLabel} <ArrowRight size={17} /></button>
+            {!signedIn && <button className="l-btn l-btn-line l-btn-lg" data-magnet onClick={() => navigate('/login')}>I already have one</button>}
           </div>
         </div>
 
         <RotaCard />
       </section>
+      </div>
 
       <Marquee />
 
@@ -265,7 +289,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <div className="l-house-copy">
           <span className="l-num" data-par>02</span>
           <h2><Words text="Every room has a job." /></h2>
-          <p>HQHM is built on a 3D model of the actual house, both floors, the courtyard and the garage. Chores live in the rooms they belong to.</p>
+          <p>Nouba is built on a 3D model of the actual house, both floors, the courtyard and the garage. Chores live in the rooms they belong to.</p>
           <ul className="l-inventory">
             {[
               ['Kitchen', 'dishes every night, mop on Saturday'],
@@ -288,7 +312,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <div className="l-head">
           <span className="l-num" data-par>03</span>
           <h2><Words text="Saturday, 10 am. Big clean." /></h2>
-          <p>Pick who's in and which rooms need it. HQHM deals the rooms out evenly so everyone knows their part before the music goes on.</p>
+          <p>Pick who's in and which rooms need it. Nouba deals the rooms out evenly so everyone knows their part before the music goes on.</p>
         </div>
         <CleanDayDealer />
       </Reveal>
@@ -322,13 +346,13 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <span className="l-magnet" aria-hidden="true" />
           <h2><Words text="Put the rota on the fridge." /></h2>
           <p>Free for your household. Works on phones and laptops. Takes a minute to set up.</p>
-          <button className="l-btn l-btn-ink l-btn-lg" onClick={start}>{startLabel} <ArrowRight size={17} /></button>
+          <button className="l-btn l-btn-ink l-btn-lg" data-magnet onClick={start}>{startLabel} <ArrowRight size={17} /></button>
         </Tilt>
       </Reveal>
 
       <footer className="l-foot">
         <Logo size={24} />
-        <span>Made for homes that share the work.</span>
+        <span>Made by hiki for the Gueracha family · Jean Bart, El Marsa, Algiers</span>
       </footer>
     </div>
   )
