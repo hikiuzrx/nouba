@@ -49,7 +49,7 @@ export function ThemeToggle() {
 /** Scene colours for the 3D view per theme. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const SCENE: Record<Theme, { bg: string; ground: string; fog: string }> = {
-  light: { bg: '#e8ebf5', ground: '#d6dae8', fog: '#e8ebf5' },
-  dark: { bg: '#0a0b14', ground: '#171826', fog: '#0a0b14' },
+  light: { bg: '#ebe5d9', ground: '#ddd5c6', fog: '#ebe5d9' },
+  dark: { bg: '#161412', ground: '#24211d', fog: '#161412' },
   night: { bg: '#07070c', ground: '#14131a', fog: '#07070c' },
 }
