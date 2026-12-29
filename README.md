@@ -1,24 +1,42 @@
 <p align="center">
-  <img src="assets/logo.svg" width="72" alt="" />
+  <img src="assets/logo.svg" width="76" alt="" />
 </p>
 
 <h1 align="center">Nouba</h1>
 
 <p align="center">
-  The family chore rota. Whose turn is it?
+  <b>The family chore rota.</b> Whose turn is it?
   <br />
-  <a href="https://hqhm.vercel.app"><b>hqhm.vercel.app</b></a>
+  <a href="https://dar-nouba.vercel.app"><b>Open Nouba →</b></a>
 </p>
 
 <br />
 
 <p align="center">
-  <img src="assets/landing-light.png" alt="Nouba landing page: who's doing the dishes tonight, with this week's rota" width="100%" />
+  <img src="assets/screens.svg" alt="Nouba's screens dealt out like a hand of cards: the dashboard, the landing page, the 3D house, the calendar and dark mode" width="100%" />
 </p>
 
 <br />
 
-Nouba (نوبة, *turn*) keeps the household rota so nobody has to. Invite the family, decide who does what once, and it takes turns for you every week after.
+Nouba (نوبة, *turn*, as in *noubtek*: it's your turn) keeps the household rota so nobody has to. Invite the family, decide once who does what, and it takes turns for you every week after.
+
+## Take the tour
+
+<p align="center">
+  <img src="assets/tour-landing.gif" alt="The landing page: the logo intro, the sunset over the sea, sections stacking like cards as you scroll, and the clean day being dealt out" width="100%" />
+  <br />
+  <sub><b>The landing page</b> · logo intro, a live sunset over El Marsa, sections that stack like cards, rooms dealt out for the Saturday clean</sub>
+</p>
+
+<br />
+
+<p align="center">
+  <img src="assets/tour-app.gif" alt="The app: signing in, ticking a chore, switching to everyone, the activity grid, the 3D house, dark mode and the calendar" width="100%" />
+  <br />
+  <sub><b>The app</b> · tick a chore and watch the day fill in, see everyone's week, walk the house in 3D, switch to dark</sub>
+</p>
+
+## What's inside
 
 - **Turns.** Give a chore to a person, a room or a group. Groups can do it together or take turns.
 - **Clean days.** Plan a big clean, pick who joins, and the rooms are split between them.
@@ -27,18 +45,9 @@ Nouba (نوبة, *turn*) keeps the household rota so nobody has to. Invite the f
 - **Avatars.** Each person designs their own animated avatar.
 - **Light, dark and night themes,** on desktop and phone.
 
-<br />
-
-<table>
-  <tr>
-    <td width="50%"><img src="assets/dashboard-light.png" alt="Personal dashboard" /></td>
-    <td width="50%"><img src="assets/house-light.png" alt="3D house with chores by room" /></td>
-  </tr>
-  <tr>
-    <td><img src="assets/dashboard-dark.png" alt="Dashboard in dark mode" /></td>
-    <td><img src="assets/mobile.png" alt="Nouba on a phone" /></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/phones.svg" alt="Nouba on phones: the landing page, the dashboard, the 3D house and the calendar" width="100%" />
+</p>
 
 ## Run it
 
@@ -60,7 +69,7 @@ vercel deploy --prod
 
 ## Stack
 
-React 19, TypeScript and Vite · three.js for the house · Base UI · Hono on Vercel Functions · Drizzle with Neon Postgres.
+React 19, TypeScript and Vite · three.js for the house · WebGL for the sea · Base UI · Hono on Vercel Functions · Drizzle with Neon Postgres.
 
 Accounts use e-mail and password (scrypt hashes, `HttpOnly` session cookies), and every request is scoped to the signed-in user's household.
 
