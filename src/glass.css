@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   HQHM · visual identity + liquid glass
+   Nouba · visual identity + liquid glass
    Translucent, blurred surfaces over slowly drifting colour orbs, with a light
    edge highlight, a pointer-following spotlight and soft depth. Loaded after
    index.css, so the tokens below win.
@@ -185,9 +185,6 @@ body { background: var(--bg); -webkit-font-smoothing: antialiased; }
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .logo { display: inline-flex; align-items: center; gap: 9px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--text); }
-.logo-word { font-weight: 800; font-size: 17px; letter-spacing: 0.04em; }
-.logo-mark { filter: drop-shadow(0 4px 10px rgba(var(--accent-rgb), 0.3)); transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
-.logo:hover .logo-mark { transform: rotate(-8deg) scale(1.06); }
 
 .nav2 { background: var(--surface-2); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 999px; box-shadow: inset 0 1px 0 var(--glass-edge); }
 .nav2-pill { border-radius: 999px; background: var(--ink-btn); box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.35), 3px 3px 0 var(--accent); }
@@ -220,8 +217,6 @@ body { background: var(--bg); -webkit-font-smoothing: antialiased; }
 
 /* splash */
 .splash { height: 100%; display: grid; place-items: center; }
-.splash .logo-mark { animation: splash 1.2s ease-in-out infinite; }
-@keyframes splash { 50% { transform: scale(1.1) rotate(-6deg); filter: drop-shadow(0 10px 30px rgba(var(--accent-rgb), 0.5)); } }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: spin-s 0.7s linear infinite; display: inline-block; }
 @keyframes spin-s { to { transform: rotate(360deg); } }
 
@@ -351,7 +346,6 @@ html[data-vt='fade']::view-transition-new(root) { animation-name: vt-in-fade; }
 
 @media (max-width: 420px) {
   .theme-toggle .theme-btn { width: 26px; }
-  .logo-word { font-size: 15px; }
   .kpi2-row { gap: 8px; }
   .kpi2-label { font-size: 11.5px; }
 }
@@ -363,7 +357,6 @@ html[data-vt='fade']::view-transition-new(root) { animation-name: vt-in-fade; }
 
 /* ═══════════════════════ shared identity: type, numbers, cards ═══════════════════════ */
 .nav2-btn { border-radius: 999px; }
-.logo-word { font-family: var(--sans); letter-spacing: 0.06em; }
 /* serif for headlines and big numbers, like the landing page */
 .dash-hello h1, .card-head h2, .bcal-head h2, .bcal-agenda h3, .section-head h2, .family-section h2,
 .auth-card h1, .auth-side h2, .modal-title, .cal-head h2, .day-title {

@@ -150,7 +150,7 @@ function Shell() {
 function Splash() {
   return (
     <div className="splash">
-      <LogoMark size={64} />
+      <LogoMark size={132} mode="intro" />
     </div>
   )
 }

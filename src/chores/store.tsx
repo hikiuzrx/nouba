@@ -182,7 +182,7 @@ export function inviteMailto(m: Member, from: string): string {
   const body = [
     `Hi ${m.name},`,
     '',
-    `${from} added you to HQHM, our smart-home chore planner, so we can split the housework, plan clean days and see everything on one calendar.`,
+    `${from} added you to Nouba, our family chore rota, so we can take turns with the housework, plan clean days and see everything on one calendar.`,
     '',
     `Create your account with this link to join: ${link}`,
     '',
