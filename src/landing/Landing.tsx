@@ -1,5 +1,5 @@
 import { ArrowRight, RotateCw, Shuffle } from 'lucide-react'
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AvatarSvg } from '../avatar/AvatarSvg'
 import { defaultAvatar, randomAvatar, type AvatarConfig } from '../avatar/types'
 import { Logo } from '../brand/Logo'
@@ -7,6 +7,7 @@ import { navigate } from '../router'
 import { HomeProvider } from '../state/home'
 import { ThemeToggle } from '../theme'
 import { HeroSea } from './HeroSea'
+import { Intro, shouldPlayIntro } from './Intro'
 import './landing.css'
 
 const House3D = lazy(() => import('../scene/House3D').then((m) => ({ default: m.House3D })))
@@ -127,6 +128,14 @@ function useScrollFx(onSection: (id: string) => void) {
         const r = el.getBoundingClientRect()
         el.style.setProperty('--sp', ((r.top + r.height / 2 - vh / 2) / vh).toFixed(3))
       })
+      const panels = page.querySelectorAll<HTMLElement>('[data-stack]')
+      panels.forEach((el, i) => {
+        const h = el.offsetHeight
+        el.style.top = `${Math.min(0, vh - h)}px`
+        const next = panels[i + 1]
+        const cover = next ? Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / vh)) : 0
+        el.style.setProperty('--cover', cover.toFixed(3))
+      })
       let active = ''
       page.querySelectorAll<HTMLElement>('[data-spy]').forEach((el) => { if (el.getBoundingClientRect().top < vh * 0.45) active = el.id })
       if (active !== current) { current = active; onSection(active) }
@@ -196,12 +205,18 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const [section, setSection] = useState('')
   const page = useScrollFx(setSection)
   useMagnets(page)
+  // opening curtain: hero animations wait until it lifts
+  const [intro, setIntro] = useState(shouldPlayIntro)
+  const [held, setHeld] = useState(intro)
+  const release = useCallback(() => setHeld(false), [])
+  const end = useCallback(() => setIntro(false), [])
   const link = (id: string, label: string) => (
     <a href={`#${id}`} className={section === id ? 'is-active' : ''} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}>{label}</a>
   )
 
   return (
-    <div className="l-page" ref={page}>
+    <div className={`l-page${held ? ' is-held' : ''}`} ref={page}>
+      {intro && <Intro onRelease={release} onEnd={end} />}
       <header className="l-nav">
         <Logo onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
         <nav className="l-links">
@@ -218,6 +233,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       </header>
 
       {/* ── hero ── */}
+      <div className="l-panel l-panel-hero" data-stack>
       <div className="l-hero-wrap">
       <HeroSea scrollRef={page} />
       <section className="l-hero">
@@ -242,7 +258,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <RotaCard />
       </section>
       </div>
+      </div>
 
+      <div className="l-panel" data-stack>
       <Marquee />
 
       {/* ── 3 ways to split ── */}
@@ -274,6 +292,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       </Reveal>
 
       {/* ── the house ── */}
+      </div>
+
+      <div className="l-panel l-panel-band" data-stack>
       <Reveal id="house" className="l-band" as="div">
         <Torn />
         <div className="l-band-fill">
@@ -306,7 +327,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
         <Torn flip />
       </Reveal>
+      </div>
 
+      <div className="l-panel" data-stack>
       {/* ── saturday ── */}
       <Reveal id="saturday" className="l-section">
         <div className="l-head">
@@ -317,6 +340,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <CleanDayDealer />
       </Reveal>
 
+      </div>
+
+      <div className="l-panel" data-stack>
       {/* ── streaks & avatars ── */}
       <Reveal className="l-section l-score">
         <div className="l-score-copy">
@@ -340,6 +366,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <AvatarPlayground />
       </Reveal>
 
+      </div>
+
+      <div className="l-panel l-panel-last" data-stack>
       {/* ── end ── */}
       <Reveal className="l-end">
         <Tilt className="l-paper l-end-card" style={{ ['--tilt' as string]: '-1.2deg' }}>
@@ -354,6 +383,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <Logo size={24} />
         <span>Made by hiki for the Gueracha family · Jean Bart, El Marsa, Algiers</span>
       </footer>
+      </div>
     </div>
   )
 }

@@ -373,3 +373,42 @@
   .l-answer { font-size: var(--fs-md); }
   .l-title { font-size: clamp(48px, 14vw, 68px); }
 }
+
+/* ═══════════════════ opening curtain ═══════════════════ */
+.l-intro { position: fixed; inset: 0 0 auto 0; height: 100vh; z-index: 100; background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer;
+  transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1); }
+.l-intro.is-lifting { transform: translateY(calc(-100% - 90px)); }
+.l-intro-inner { display: grid; justify-items: center; gap: 14px; transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.5s; }
+.l-intro.is-lifting .l-intro-inner { transform: translateY(-40px) scale(0.96); opacity: 0; }
+.l-intro-name { display: flex; font: 650 56px/1 var(--sans); letter-spacing: -0.05em; overflow: hidden; padding-bottom: 4px; }
+.l-intro-name span { display: inline-block; animation: l-rise 0.7s cubic-bezier(0.2, 0.85, 0.2, 1) both; }
+.l-intro-tag { margin: 0; font-size: 15px; color: var(--ink-2); animation: l-up 0.6s 1.95s both; }
+.l-intro-wave { position: absolute; left: 0; top: 100%; width: 100%; height: 80px; fill: var(--paper); margin-top: -1px; }
+
+/* hero waits behind the curtain */
+.l-page.is-held .l-nav, .l-page.is-held .l-hero-wrap * { animation-play-state: paused !important; }
+
+/* ═══════════════════ sections stack like cards ═══════════════════ */
+.l-panel { --cover: 0; position: sticky; top: 0; z-index: 1; background: var(--paper);
+  border-radius: 32px 32px 0 0; padding-bottom: var(--sp-8);
+  box-shadow: 0 -1px 0 var(--line), 0 -30px 60px -30px rgba(20, 18, 14, 0.28);
+  transform-origin: 50% 0;
+  transform: scale(calc(1 - var(--cover) * 0.07));
+  filter: brightness(calc(1 - var(--cover) * 0.22));
+  will-change: transform, filter; }
+.l-panel-hero { border-radius: 0; box-shadow: none; padding-bottom: 0; overflow: hidden; }
+.l-panel-hero .l-hero-wrap { border-radius: inherit; }
+.l-panel-last { padding-bottom: 0; }
+.l-panel > .l-marquee:first-child { border-radius: 32px 32px 0 0; border-top: 0; }
+.l-panel-band { background: var(--paper); padding-bottom: 0; }
+.l-panel-band .l-band { margin-top: 0; }
+.l-panel .l-section:first-child, .l-panel > .l-marquee + .l-section { padding-top: var(--sp-8); }
+/* covered panels round their top corners a little more as they recede */
+.l-panel:not(.l-panel-hero) { border-radius: calc(32px + var(--cover) * 16px) calc(32px + var(--cover) * 16px) 0 0; }
+:root[data-theme='dark'] .l-panel, :root[data-theme='night'] .l-panel { box-shadow: 0 -1px 0 var(--line), 0 -30px 60px -30px rgba(0, 0, 0, 0.7); }
+
+@media (prefers-reduced-motion: reduce) {
+  .l-panel { transform: none !important; filter: none !important; }
+  .l-intro { display: none; }
+}
+.l-panel-band .l-band.is-in { clip-path: inset(0 0 0 0 round 32px 32px 0 0); }
