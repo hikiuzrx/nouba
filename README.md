@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/header.svg" alt="HQHM — Your home, shared fairly" width="100%"/>
+<img src="assets/header.svg" alt="Nouba (نوبة): whose turn is it? The family chore rota" width="100%"/>
 
 <br/>
 
-[![Live](https://img.shields.io/badge/live-hqhm.vercel.app-8c7dff?style=for-the-badge&logo=vercel&logoColor=white&labelColor=161616)](https://hqhm.vercel.app)
+[![Live](https://img.shields.io/badge/live-hqhm.vercel.app-e8552d?style=for-the-badge&logo=vercel&logoColor=white&labelColor=161616)](https://hqhm.vercel.app)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white&labelColor=161616)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=161616)
 ![Vite](https://img.shields.io/badge/Vite-8-BD34FE?style=for-the-badge&logo=vite&logoColor=white&labelColor=161616)
@@ -15,8 +15,10 @@
 ![Neon](https://img.shields.io/badge/Neon-Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=161616)
 ![Base UI](https://img.shields.io/badge/Base%20UI-1.10-33b1ff?style=for-the-badge&labelColor=161616)
 
-A family chore planner built around a 3D model of the house.  
-Invite the family, split chores fairly, plan clean days together and keep a streak going.
+**Nouba** (نوبة, “turn”, as in <i>noubtek</i>: it’s your turn) is the family chore rota,  
+built around a 3D model of the house. Invite the family, take turns fairly, plan clean days together and keep a streak going.
+
+<sub>Made by <b>hiki</b> for the <b>Gueracha</b> family · Jean Bart, El Marsa, Algiers, facing the beach.</sub>
 
 **[Open the app →](https://hqhm.vercel.app)**
 
@@ -28,7 +30,7 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 
 <div align="center">
 
-<img src="assets/demo.gif" alt="HQHM live session: landing page, sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
+<img src="assets/demo.gif" alt="Nouba live session: landing page, sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
 
 <sub>Landing → sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and paper-and-ink hover throughout</sub>
 
@@ -40,6 +42,25 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 <p align="center">
   <sub>✦ <b>Dashboard</b> with live KPIs &nbsp;·&nbsp; <b>Landing page</b> &nbsp;·&nbsp; <b>Calendar</b> with every member's avatar</sub>
 </p>
+
+---
+
+## Brand & motion
+
+<table>
+<tr>
+<td width="120" align="center"><img src="assets/logo.svg" width="96" alt="Nouba mark"/></td>
+<td>
+
+The mark is a <b>“your turn” arrow</b> around a <b>house</b> whose window looks onto the sea at El Marsa. It's built from separate shapes so it animates: a seed dot warms into the sun, spins and splits into the four of you, you become the turn arrow, and the house opens onto the sea. Then it idles (wave, shimmer, an occasional turn). Hover the logo to replay it.
+
+**Identity:** warm paper, ink, a tomato accent, leaf green for done and sea blue. Type is Instrument Serif for headlines and numbers, Instrument Sans for the interface and Caveat for handwritten notes, on one shared type scale and 4px spacing rhythm.
+
+**Motion:** a WebGL sea in the landing hero (the sun follows the pointer and sets as you scroll), staggered and scroll-linked reveals, sliding pills, magnetic buttons, a burst when you tick a chore and confetti when the day is done. All of it respects reduced motion.
+
+</td>
+</tr>
+</table>
 
 ---
 
