@@ -69,8 +69,6 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
         {a.background !== 'transparent' && (
           <>
             <circle cx="60" cy="60" r="60" fill={bgFill} />
-            {/* glossy highlight on the background sphere */}
-            <ellipse cx="38" cy="26" rx="30" ry="18" fill={`url(#s${u})`} opacity="0.55" />
           </>
         )}
         {/* soft contact shadow behind the figure */}
@@ -104,8 +102,7 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
             )}
             {/* face */}
             <ellipse cx="60" cy="53" rx="26" ry="29" fill={faceFill} />
-            {/* soft specular highlight on the forehead / cheek */}
-            <ellipse cx="50" cy="40" rx="11" ry="7" fill={`url(#s${u})`} opacity="0.7" />
+
             {a.facialHair === 'stubble' && <path d="M38 62 Q60 92 82 62 Q80 80 60 82 Q40 80 38 62 Z" fill={shade(a.hairColor, 0)} opacity="0.22" />}
             {a.facialHair === 'beard' && <path d="M36 56 Q36 86 60 88 Q84 86 84 56 Q80 70 72 71 Q60 66 48 71 Q40 70 36 56 Z" fill={hairFill} />}
             {a.blush && (
@@ -119,14 +116,11 @@ export function AvatarSvg({ config: a, size = 96, animated = true, title }: { co
             <Mouth kind={a.mouth} />
             {a.facialHair === 'mustache' && <path d="M48 66 Q54 61 60 65 Q66 61 72 66 Q66 69 60 67 Q54 69 48 66 Z" fill={a.hairColor} />}
             <Hair kind={a.hairStyle} color={hairFill} dark={hairDark} />
-            {/* sheen across the top of the hair */}
-            {a.hairStyle !== 'bald' && <path d="M44 27 Q58 20 74 26" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.28" />}
+
             <Accessory kind={a.accessory} color={a.outfitColor} />
           </g>
         </g>
       </g>
-      {/* glass rim: light from the top, shade at the bottom */}
-      <circle cx="60" cy="60" r="58.5" fill="none" stroke={`url(#r${u})`} strokeWidth="3" />
     </svg>
   )
 }

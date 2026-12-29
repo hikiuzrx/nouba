@@ -57,8 +57,6 @@ void main(){
     sea = mix(sea, uSkyLow, smoothstep(0.012, 0.0, h - uv.y) * 0.6);
     col = sea;
   }
-  // paper grain
-  col += (hash(gl_FragCoord.xy + floor(uTime * 12.0)) - 0.5) * 0.035;
   gl_FragColor = vec4(col, 1.0);
 }`
 
@@ -137,7 +135,7 @@ export function HeroSea({ scrollRef }: { scrollRef: React.RefObject<HTMLElement 
       gl.uniform1f(U.time, reduce ? 4 : (performance.now() - t0) / 1000)
       gl.uniform2f(U.mouse, mouse.x, mouse.y)
       gl.uniform1f(U.scroll, scroll)
-      gl.uniform1f(U.horizon, c.clientWidth < 720 ? 0.3 : 0.36)
+      gl.uniform1f(U.horizon, c.clientWidth < 720 ? 0.22 : 0.27)
       gl.uniform3fv(U.skyTop, rgb(p.skyTop)); gl.uniform3fv(U.skyLow, rgb(p.skyLow)); gl.uniform3fv(U.sun, rgb(p.sun))
       gl.uniform3fv(U.seaNear, rgb(p.seaNear)); gl.uniform3fv(U.seaFar, rgb(p.seaFar)); gl.uniform3fv(U.crest, rgb(p.crest)); gl.uniform3fv(U.refl, rgb(p.refl))
       gl.drawArrays(gl.TRIANGLES, 0, 3)
