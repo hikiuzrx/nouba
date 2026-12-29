@@ -50,11 +50,11 @@ function useReveal<T extends HTMLElement>() {
 
 function Reveal({ children, className = '', as: Tag = 'section', id }: { children: ReactNode; className?: string; as?: 'section' | 'div'; id?: string }) {
   const ref = useReveal<HTMLElement>()
-  return <Tag ref={ref as never} id={id} className={`l-reveal ${className}`}>{children}</Tag>
+  return <Tag ref={ref as never} id={id} data-spy={id ? true : undefined} className={`l-reveal ${className}`}>{children}</Tag>
 }
 
 /** Paper card that tilts a little toward the pointer. */
-function Tilt({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+function Tilt({ children, className = '', style, par = false }: { children: ReactNode; className?: string; style?: CSSProperties; par?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const move = (e: React.PointerEvent) => {
     const el = ref.current
@@ -66,7 +66,7 @@ function Tilt({ children, className = '', style }: { children: ReactNode; classN
     el.style.setProperty('--ry', `${(x * 6).toFixed(2)}deg`)
   }
   const leave = () => { ref.current?.style.removeProperty('--rx'); ref.current?.style.removeProperty('--ry') }
-  return <div ref={ref} className={`l-tilt ${className}`} style={style} onPointerMove={move} onPointerLeave={leave}>{children}</div>
+  return <div ref={ref} className={`l-tilt ${className}`} style={style} data-par={par || undefined} onPointerMove={move} onPointerLeave={leave}>{children}</div>
 }
 
 /** A hand-drawn tick that draws itself in. */
@@ -99,6 +99,67 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
   )
 }
 
+/**
+ * Scroll-driven effects for the whole page, written as CSS variables so the browser does the
+ * animating: --progress (0..1) on the page, --sp on every [data-par] element (its distance
+ * from the middle of the screen, in screen heights) for parallax, and --vel (scroll speed)
+ * for the marquee lean. Also reports which section is in view for the nav.
+ */
+function useScrollFx(onSection: (id: string) => void) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const page = ref.current
+    if (!page) return
+    let frame = 0
+    let last = page.scrollTop
+    let vel = 0
+    let current = ''
+    const update = () => {
+      frame = 0
+      const vh = page.clientHeight
+      const top = page.scrollTop
+      vel = vel * 0.8 + (top - last) * 0.2
+      last = top
+      page.style.setProperty('--progress', String(Math.min(1, top / Math.max(1, page.scrollHeight - vh))))
+      page.style.setProperty('--lean', `${Math.max(-7, Math.min(7, vel * -0.4)).toFixed(2)}deg`)
+      page.querySelectorAll<HTMLElement>('[data-par]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        el.style.setProperty('--sp', ((r.top + r.height / 2 - vh / 2) / vh).toFixed(3))
+      })
+      let active = ''
+      page.querySelectorAll<HTMLElement>('[data-spy]').forEach((el) => { if (el.getBoundingClientRect().top < vh * 0.45) active = el.id })
+      if (active !== current) { current = active; onSection(active) }
+      if (Math.abs(vel) > 0.05) frame = requestAnimationFrame(update) // let the lean settle back
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    page.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { page.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
+  }, [onSection])
+  return ref
+}
+
+/** Jagged paper edge for the ink band (deterministic, so it doesn't change between renders). */
+function Torn({ flip = false }: { flip?: boolean }) {
+  const d = useMemo(() => {
+    let x = 0
+    let seed = flip ? 7 : 3
+    const pts: string[] = []
+    while (x <= 1440) {
+      seed = (seed * 9301 + 49297) % 233280
+      pts.push(`${x},${(10 + (seed / 233280) * 22).toFixed(1)}`)
+      x += 18 + ((seed >> 3) % 26)
+    }
+    return `M0,40 L${pts.join(' L')} L1440,40 Z`
+  }, [flip])
+  return (
+    <svg className={`l-torn${flip ? ' is-bottom' : ''}`} viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
 /* ── page ─────────────────────────────────────────────────────────────────── */
 
 export function Landing({ signedIn }: { signedIn: boolean }) {
@@ -108,16 +169,22 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
   const tonight = dishes.on(todayIdx)!
   const yesterday = dishes.on((todayIdx + 6) % 7)!
   const tomorrow = dishes.on((todayIdx + 1) % 7)!
+  const [section, setSection] = useState('')
+  const page = useScrollFx(setSection)
+  const link = (id: string, label: string) => (
+    <a href={`#${id}`} className={section === id ? 'is-active' : ''} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}>{label}</a>
+  )
 
   return (
-    <div className="l-page">
+    <div className="l-page" ref={page}>
       <header className="l-nav">
-        <Logo onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+        <Logo onClick={() => page.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
         <nav className="l-links">
-          <a href="#rota">The rota</a>
-          <a href="#house">The house</a>
-          <a href="#saturday">Saturdays</a>
+          {link('rota', 'The rota')}
+          {link('house', 'The house')}
+          {link('saturday', 'Saturdays')}
         </nav>
+        <span className="l-progress" aria-hidden="true" />
         <div className="l-nav-end">
           <ThemeToggle />
           {!signedIn && <button className="l-btn l-btn-quiet hide-sm" onClick={() => navigate('/login')}>Sign in</button>}
@@ -127,7 +194,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
 
       {/* ── hero ── */}
       <section className="l-hero">
-        <div className="l-hero-copy">
+        <div className="l-hero-copy" data-par>
           <p className="l-kicker l-fade" style={{ animationDelay: '0ms' }}>{DAY_NAMES[todayIdx]} evening, 7:42 pm</p>
           <h1 className="l-title">
             <Words text="Who's doing the" />
@@ -157,8 +224,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       {/* ── 3 ways to split ── */}
       <Reveal id="rota" className="l-section">
         <div className="l-head">
-          <span className="l-num">01</span>
-          <h2>Turns, not arguments.</h2>
+          <span className="l-num" data-par>01</span>
+          <h2><Words text="Turns, not arguments." /></h2>
           <p>Every chore belongs to someone, a room or a group. You pick how once, the rota handles every week after.</p>
         </div>
         <div className="l-ways">
@@ -183,8 +250,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       </Reveal>
 
       {/* ── the house ── */}
-      <Reveal id="house" className="l-section l-house">
-        <div className="l-house-3d">
+      <Reveal id="house" className="l-band" as="div">
+        <Torn />
+        <div className="l-band-fill">
+        <section className="l-section l-house">
+        <div className="l-house-3d" data-par>
           <Suspense fallback={<div className="l-loading">Building the house…</div>}>
             <HomeProvider>
               <House3D showcase />
@@ -193,8 +263,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <span className="l-note l-note-a">drag me</span>
         </div>
         <div className="l-house-copy">
-          <span className="l-num">02</span>
-          <h2>Every room has a job.</h2>
+          <span className="l-num" data-par>02</span>
+          <h2><Words text="Every room has a job." /></h2>
           <p>HQHM is built on a 3D model of the actual house, both floors, the courtyard and the garage. Chores live in the rooms they belong to.</p>
           <ul className="l-inventory">
             {[
@@ -208,13 +278,16 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             ))}
           </ul>
         </div>
+        </section>
+        </div>
+        <Torn flip />
       </Reveal>
 
       {/* ── saturday ── */}
       <Reveal id="saturday" className="l-section">
         <div className="l-head">
-          <span className="l-num">03</span>
-          <h2>Saturday, 10 am. Big clean.</h2>
+          <span className="l-num" data-par>03</span>
+          <h2><Words text="Saturday, 10 am. Big clean." /></h2>
           <p>Pick who's in and which rooms need it. HQHM deals the rooms out evenly so everyone knows their part before the music goes on.</p>
         </div>
         <CleanDayDealer />
@@ -223,12 +296,12 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       {/* ── streaks & avatars ── */}
       <Reveal className="l-section l-score">
         <div className="l-score-copy">
-          <span className="l-num">04</span>
-          <h2>Keeps score, quietly.</h2>
+          <span className="l-num" data-par>04</span>
+          <h2><Words text="Keeps score, quietly." /></h2>
           <p>Everyone gets a dashboard: what's left today, a streak, and a year of work as a grid. Group chores credit everyone who helped.</p>
           <StreakCounter />
         </div>
-        <Tilt className="l-paper l-grid-card" style={{ ['--tilt' as string]: '0.6deg' }}>
+        <Tilt className="l-paper l-grid-card" style={{ ['--tilt' as string]: '0.6deg' }} par>
           <span className="l-way-label">Lina · the last 20 weeks</span>
           <ActivityDemo />
         </Tilt>
@@ -236,8 +309,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
 
       <Reveal className="l-section l-faces-section">
         <div className="l-head l-head-center">
-          <span className="l-num">05</span>
-          <h2>Everyone gets a face.</h2>
+          <span className="l-num" data-par>05</span>
+          <h2><Words text="Everyone gets a face." /></h2>
           <p>Animated avatars you can change down to the eyebrows. Go on, click one.</p>
         </div>
         <AvatarPlayground />
@@ -247,7 +320,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       <Reveal className="l-end">
         <Tilt className="l-paper l-end-card" style={{ ['--tilt' as string]: '-1.2deg' }}>
           <span className="l-magnet" aria-hidden="true" />
-          <h2>Put the rota on the fridge.</h2>
+          <h2><Words text="Put the rota on the fridge." /></h2>
           <p>Free for your household. Works on phones and laptops. Takes a minute to set up.</p>
           <button className="l-btn l-btn-ink l-btn-lg" onClick={start}>{startLabel} <ArrowRight size={17} /></button>
         </Tilt>
@@ -270,7 +343,7 @@ function RotaCard() {
   const done = todays.filter((r) => ticked[r.chore]).length
 
   return (
-    <Tilt className="l-paper l-rota" style={{ ['--tilt' as string]: '1.6deg' }}>
+    <Tilt className="l-paper l-rota" style={{ ['--tilt' as string]: '1.6deg' }} par>
       <span className="l-tape" aria-hidden="true" />
       <header className="l-rota-head">
         <strong>This week</strong>
