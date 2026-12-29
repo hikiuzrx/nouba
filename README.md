@@ -28,9 +28,9 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 
 <div align="center">
 
-<img src="assets/demo.gif" alt="HQHM live session: sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
+<img src="assets/demo.gif" alt="HQHM live session: landing page, sign in, ticking a chore updates the live KPIs, big calendar, 3D house with the ground floor, switching to dark mode" width="100%"/>
 
-<sub>Sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and liquid-glass hover throughout</sub>
+<sub>Landing → sign in → tick a chore and watch the <b>live KPIs</b> → <b>big calendar</b> → <b>3D house</b> → dark mode<br/>with sliding page transitions and paper-and-ink hover throughout</sub>
 
 </div>
 
@@ -55,8 +55,8 @@ Invite the family, split chores fairly, plan clean days together and keep a stre
 | 🗓️ | **Big calendar** | Chore chips with avatars, clean days with every participant, who was active each day, and a day agenda you can tick from. |
 | 🟩 | **Activity grid** | A year-long heatmap of the work you did, and a feed where group chores show everyone who helped. |
 | 🧑‍🎨 | **Animated avatars** | Fully customizable (skin, hair, eyes, brows, mouth, beard, glasses, outfit, colours, background, idle motion), with soft 3D shading. |
-| 🫧 | **Liquid glass UI** | Translucent blurred surfaces over drifting colour, a light edge highlight and a spotlight that follows the pointer. |
-| 🌗 | **Three themes** | Light, dark and a warm low-blue night mode for late evenings. |
+| 🫧 | **One visual identity** | Paper, ink and a tomato accent, serif headlines and a marker hand for notes, on the landing page and in the app. App surfaces are frosted paper over drifting warm colour, with a spotlight that follows the pointer. |
+| 🌗 | **Three themes** | Light paper, warm charcoal dark, and an amber low-blue night mode for late evenings. |
 | 📱 | **Responsive** | Works on phones, with a floating glass tab bar. |
 
 ---
